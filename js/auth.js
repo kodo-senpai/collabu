@@ -110,7 +110,7 @@
             <div class="flex items-center justify-end">
               <button type="button" data-gate-go="forgot" class="gate-link text-[11px]">Forgot password?</button>
             </div>
-            <button type="submit" class="gate-btn-primary w-full py-3 rounded-xl text-sm font-bold mt-1">Log in →</button>
+            <button type="submit" class="gate-btn-primary w-full py-3 rounded-xl text-sm font-bold mt-1">Log in ${icon("arrowRight","w-3.5 h-3.5")}</button>
           </form>
 
           <form id="signupForm" class="gate-form hidden space-y-3">
@@ -149,7 +149,7 @@
               <input id="signupTerms" type="checkbox" required class="mt-0.5 accent-charcoal" />
               <span>I agree to the <a href="#" onclick="event.preventDefault()" class="underline">community guidelines</a> and <a href="#" onclick="event.preventDefault()" class="underline">privacy policy</a>.</span>
             </label>
-            <button type="submit" class="gate-btn-primary w-full py-3 rounded-xl text-sm font-bold mt-1">Create account →</button>
+            <button type="submit" class="gate-btn-primary w-full py-3 rounded-xl text-sm font-bold mt-1">Create account ${icon("arrowRight","w-3.5 h-3.5")}</button>
           </form>
 
           <form id="forgotForm" class="gate-form hidden space-y-3">
@@ -158,7 +158,7 @@
               <label for="forgotEmail" class="block text-[11px] font-bold uppercase tracking-wide text-muted mb-1">Email</label>
               <input id="forgotEmail" class="gate-input" type="email" required inputmode="email" autocomplete="email" placeholder="you@college.edu" />
             </div>
-            <button type="submit" class="gate-btn-primary w-full py-3 rounded-xl text-sm font-bold mt-1">Send reset link →</button>
+            <button type="submit" class="gate-btn-primary w-full py-3 rounded-xl text-sm font-bold mt-1">Send reset link ${icon("arrowRight","w-3.5 h-3.5")}</button>
             <button type="button" data-gate-go="login" class="gate-link text-[11px] block mx-auto">Back to log in</button>
           </form>
 
@@ -172,7 +172,7 @@
               <label for="recoveryConfirm" class="block text-[11px] font-bold uppercase tracking-wide text-muted mb-1">Confirm new password</label>
               <input id="recoveryConfirm" class="gate-input" type="password" required minlength="8" autocomplete="new-password" placeholder="Repeat your new password" />
             </div>
-            <button type="submit" class="gate-btn-primary w-full py-3 rounded-xl text-sm font-bold mt-1">Update password →</button>
+            <button type="submit" class="gate-btn-primary w-full py-3 rounded-xl text-sm font-bold mt-1">Update password ${icon("arrowRight","w-3.5 h-3.5")}</button>
           </form>
 
           <form id="resendForm" class="gate-form hidden space-y-3">
@@ -181,7 +181,7 @@
               <label for="resendEmail" class="block text-[11px] font-bold uppercase tracking-wide text-muted mb-1">Email</label>
               <input id="resendEmail" class="gate-input" type="email" required inputmode="email" autocomplete="email" placeholder="you@college.edu" />
             </div>
-            <button type="submit" class="gate-btn-primary w-full py-3 rounded-xl text-sm font-bold mt-1">Resend confirmation →</button>
+            <button type="submit" class="gate-btn-primary w-full py-3 rounded-xl text-sm font-bold mt-1">Resend confirmation ${icon("arrowRight","w-3.5 h-3.5")}</button>
             <button type="button" data-gate-go="login" class="gate-link text-[11px] block mx-auto">Back to log in</button>
           </form>
 

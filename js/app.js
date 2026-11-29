@@ -485,7 +485,7 @@ function renderMarketplace() {
             <span class="px-2.5 py-1 rounded-full bg-canvas border border-gray-200 text-[11px] font-bold text-charcoal">${escapeHtml(p.category)} • ${escapeHtml(p.type)}</span>
             <div class="flex items-center gap-1.5">
               <span class="px-2.5 py-1 rounded-full bg-limeu-soft text-limeu-dark text-[11px] font-extrabold">${p.match}% Match</span>
-              <button type="button" onclick="toggleSaveProject('${p.id}')" title="Save Idea" class="p-1.5 rounded-full hover:bg-canvas text-sm">${isSaved ? "🔖" : "📑"}</button>
+              <button type="button" onclick="toggleSaveProject('${p.id}')" title="Save Idea" class="p-1.5 rounded-full hover:bg-canvas text-limeu-dark">${isSaved ? icon("bookmark", "w-4 h-4") : icon("bookmarks", "w-4 h-4")}</button>
             </div>
           </div>
           <div>
@@ -502,7 +502,7 @@ function renderMarketplace() {
             <span class="font-semibold text-charcoal">${p.members.length}/${p.teamSize} Joined</span>
           </div>
           <div class="text-[11px] text-muted"><strong class="text-charcoal">Needed:</strong> ${p.neededRoles.map((r) => escapeHtml(r)).join(", ")}</div>
-          <button type="button" onclick="openProjectModal('${p.id}')" class="w-full py-2.5 rounded-xl bg-charcoal hover:bg-neutral-800 text-white text-xs font-semibold transition-colors">View Details & Apply →</button>
+          <button type="button" onclick="openProjectModal('${p.id}')" class="w-full py-2.5 rounded-xl bg-charcoal hover:bg-neutral-800 text-white text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1">View Details & Apply ${icon("arrowRight", "w-3.5 h-3.5")}</button>
         </div>
       </div>`;
     })
@@ -877,7 +877,7 @@ function renderWorkspaces() {
               <div class="text-[11px] text-muted">Assigned to ${escapeHtml(t.assignee)}</div>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" onclick="openTaskVerificationModal('${t.id}', '${escapeHtml(t.title).replace(/'/g, "\\'")}')" title="Verify contribution" class="px-2 py-1 rounded-full text-[11px] font-bold bg-white border border-gray-200 text-charcoal hover:border-limeu">✓ Verify</button>
+              <button type="button" onclick="openTaskVerificationModal('${t.id}', '${escapeHtml(t.title).replace(/'/g, "\\'")}')" title="Verify contribution" class="px-2 py-1 rounded-full text-[11px] font-bold bg-white border border-gray-200 text-charcoal hover:border-limeu inline-flex items-center gap-1">${icon("check", "w-3 h-3")} Verify</button>
               <button type="button" onclick="cycleTaskStatus('${active.id}', '${t.id}')" class="px-3 py-1 rounded-full text-[11px] font-bold ${t.status === "Done" ? "bg-emerald-100 text-emerald-800" : t.status === "In Progress" ? "bg-limeu-soft text-limeu-dark" : "bg-gray-200 text-charcoal"}">${escapeHtml(t.status)}</button>
             </div>
           </div>`).join("") : '<div class="text-xs text-muted py-6 text-center">No tasks yet. Add your first milestone above.</div>'}
@@ -894,7 +894,7 @@ function renderWorkspaces() {
         ${res.length ? res.map((r) => `
           <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-canvas border border-gray-200 hover:border-limeu flex items-center justify-between">
             <span class="text-sm font-semibold text-charcoal truncate">${escapeHtml(r.title)}</span>
-            <span class="text-xs font-bold text-limeu-dark">↗</span>
+            <span class="text-xs font-bold text-limeu-dark">${icon("arrowUpRight", "w-3.5 h-3.5")}</span>
           </a>`).join("") : '<div class="col-span-full text-xs text-muted py-4 text-center">No shared resources yet.</div>'}
       </div>`;
   } else if (state.activeWorkspaceTab === "build") {
@@ -1154,7 +1154,7 @@ function renderHackathons() {
           <button type="button" onclick="navigateTo('teammates')" class="px-3 py-2 rounded-xl bg-canvas border border-gray-200 text-xs font-semibold hover:bg-gray-200">Find Team</button>
         </div>
         ${ev.organizerId === state.user.id ? `<div class="flex gap-2 pt-3 border-t border-gray-100">
-          <button type="button" onclick="toggleEventCompleted('${ev.id}')" class="flex-1 py-2 rounded-xl text-xs font-semibold ${ev.completed ? "bg-emerald-100 text-emerald-800" : "bg-canvas border border-gray-200"}">${ev.completed ? "✓ Completed" : "Mark Completed"}</button>
+          <button type="button" onclick="toggleEventCompleted('${ev.id}')" class="flex-1 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1 ${ev.completed ? "bg-emerald-100 text-emerald-800" : "bg-canvas border border-gray-200"}">${ev.completed ? icon("check", "w-3.5 h-3.5") + " Completed" : "Mark Completed"}</button>
           <button type="button" onclick="deleteEvent('${ev.id}')" class="px-3 py-2 rounded-xl bg-white border border-red-200 text-red-600 text-xs font-semibold">Delete</button>
         </div>` : ""}
       </div>`).join("") : '<div class="col-span-full bg-white rounded-2xl border border-gray-200 p-8 text-center text-sm text-muted">No events yet. Organize the first hackathon or workshop.</div>'}</div>`;
@@ -1182,7 +1182,7 @@ function renderHackathons() {
           <h3 class="font-extrabold text-base text-charcoal mt-1">${escapeHtml(o.title)}</h3>
           <p class="text-xs text-muted mt-1">${escapeHtml(o.org)}</p>
           <p class="text-xs text-muted mt-2">${escapeHtml(o.description)}</p>
-          ${o.contact_url ? `<a href="${escapeHtml(o.contact_url)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-3 text-xs font-bold text-limeu-dark">Apply / Contact →</a>` : ""}
+          ${o.contact_url ? `<a href="${escapeHtml(o.contact_url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 mt-3 text-xs font-bold text-limeu-dark">Apply / Contact ${icon("arrowRight", "w-3.5 h-3.5")}</a>` : ""}
         </div>`).join("") || '<div class="col-span-full bg-white rounded-2xl border border-gray-200 p-8 text-center text-sm text-muted">No opportunities yet.</div>'}</div>`;
   } else if (state.activeHackathonTab === "officehours") {
     container.innerHTML = `
@@ -1197,7 +1197,7 @@ function renderHackathons() {
             <h3 class="font-extrabold text-base text-charcoal">${escapeHtml(o.title)}</h3>
             <p class="text-xs text-muted mt-1">${escapeHtml(o.mentorName)} • ${escapeHtml(o.date)} • ${escapeHtml(o.mode)}</p>
           </div>
-          <button type="button" onclick="toggleOfficeHourBooking('${o.id}')" class="px-4 py-2 rounded-full text-xs font-semibold shrink-0 ${booked ? "bg-emerald-100 text-emerald-800" : "bg-charcoal text-white"}">${booked ? "Booked ✓" : "Book"}</button>
+          <button type="button" onclick="toggleOfficeHourBooking('${o.id}')" class="px-4 py-2 rounded-full text-xs font-semibold shrink-0 inline-flex items-center gap-1 ${booked ? "bg-emerald-100 text-emerald-800" : "bg-charcoal text-white"}">${booked ? "Booked " + icon("check", "w-3.5 h-3.5") : "Book"}</button>
         </div>`;
       }).join("") || '<div class="col-span-full bg-white rounded-2xl border border-gray-200 p-8 text-center text-sm text-muted">No office hours yet.</div>'}</div>`;
   } else {
@@ -1208,7 +1208,7 @@ function renderHackathons() {
         <h3 class="font-extrabold text-lg text-charcoal">${escapeHtml(p.title)}</h3>
         <p class="text-xs text-muted">${escapeHtml(p.description)}</p>
         <div class="text-xs font-semibold text-charcoal">Team: ${p.members.map((m) => escapeHtml(m)).join(", ")}</div>
-        <button type="button" onclick="openProjectModal('${p.id}')" class="text-xs font-bold text-limeu-dark hover:underline">View Portfolio Details →</button>
+        <button type="button" onclick="openProjectModal('${p.id}')" class="text-xs font-bold text-limeu-dark hover:underline inline-flex items-center gap-1">View Portfolio Details ${icon("arrowRight", "w-3.5 h-3.5")}</button>
       </div>`).join("") : '<div class="col-span-full bg-white rounded-2xl border border-gray-200 p-8 text-center text-sm text-muted">No completed projects showcased yet.</div>'}</div>`;
   }
 }
@@ -1290,7 +1290,7 @@ function openReportModal(targetType, targetId, targetName) {
         <label class="block text-xs font-bold text-muted uppercase mb-1">Details (optional)</label>
         <textarea id="reportDetails" rows="2" placeholder="Add any context..." class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea>
       </div>
-      <button type="submit" class="w-full py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold">Submit Report →</button>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold inline-flex items-center justify-center gap-1">Submit Report ${icon("arrowRight", "w-3.5 h-3.5")}</button>
     </form>
   `);
 }
@@ -1397,7 +1397,7 @@ function renderChallenges() {
         <p class="text-sm text-muted mt-2 leading-relaxed">
           Connect your GitHub account to create or join a team. Keep at least 60% of the team pushing every UTC day to grow your streak. You get 3 Streak Saves to survive missed days.
         </p>
-        <button type="button" onclick="connectGitHub()" class="mt-5 px-6 py-3 rounded-full bg-charcoal hover:bg-neutral-800 text-white text-sm font-bold">Connect GitHub →</button>
+        <button type="button" onclick="connectGitHub()" class="mt-5 px-6 py-3 rounded-full bg-charcoal hover:bg-neutral-800 text-white text-sm font-bold inline-flex items-center gap-1">Connect GitHub ${icon("arrowRight", "w-4 h-4")}</button>
         <p class="text-[11px] text-muted mt-3">We request read access to your contributions and repo metadata. Tokens stay server-side.</p>
         <details class="mt-4 text-left">
           <summary class="text-xs font-semibold text-muted cursor-pointer">Use a Personal Access Token instead</summary>
@@ -1435,7 +1435,7 @@ function renderChallenges() {
                 <label class="block text-xs font-bold text-muted uppercase mb-1">Shared GitHub repo</label>
                 <input id="challengeRepo" type="text" required placeholder="owner/repo" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200 text-sm" />
               </div>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold">Create Team →</button>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold inline-flex items-center justify-center gap-1">Create Team ${icon("arrowRight", "w-3.5 h-3.5")}</button>
             </form>
           </div>
 
@@ -1447,7 +1447,7 @@ function renderChallenges() {
                 <label class="block text-xs font-bold text-muted uppercase mb-1">Invite code</label>
                 <input id="challengeCode" type="text" required placeholder="ABCD1234" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200 text-sm font-mono uppercase tracking-widest" />
               </div>
-              <button type="submit" class="w-full py-2.5 rounded-xl border border-charcoal text-charcoal text-xs font-bold">Join Challenge →</button>
+              <button type="submit" class="w-full py-2.5 rounded-xl border border-charcoal text-charcoal text-xs font-bold inline-flex items-center justify-center gap-1">Join Challenge ${icon("arrowRight", "w-3.5 h-3.5")}</button>
             </form>
           </div>
         </div>
@@ -1853,7 +1853,7 @@ function renderDashboard() {
       <div class="bg-white rounded-2xl border border-gray-200 p-5"><div class="text-2xl font-black text-charcoal">${state.savedIds.length}</div><div class="text-xs text-muted mt-0.5">Saved Ideas</div></div>
       <div class="bg-white rounded-2xl border border-gray-200 p-5"><div class="text-2xl font-black text-charcoal">${u.skills.length}</div><div class="text-xs text-muted mt-0.5">Verified Skills</div></div>
       <div class="bg-white rounded-2xl border border-gray-200 p-5"><div class="text-2xl font-black text-limeu-dark">${collabScore}</div><div class="text-xs text-muted mt-0.5">Collab Score</div></div>
-      <div class="bg-white rounded-2xl border border-limeu/40 p-5"><div id="verifiedCount" class="text-2xl font-black text-limeu-dark">0</div><div class="text-xs text-muted mt-0.5">✓ Verified Contributions</div></div>`;
+      <div class="bg-white rounded-2xl border border-limeu/40 p-5"><div id="verifiedCount" class="text-2xl font-black text-limeu-dark">0</div><div class="text-xs text-muted mt-0.5 inline-flex items-center gap-1">${icon("check", "w-3 h-3")} Verified Contributions</div></div>`;
     renderVerifiedPassport(state.user.id).then((count) => {
       const el = document.getElementById("verifiedCount");
       if (el) el.textContent = count;
@@ -1890,7 +1890,7 @@ function renderDashboard() {
           const has = owned.has(def.key);
           return `
             <div class="badge-chip ${has ? "" : "badge-locked"} bg-white rounded-2xl border border-gray-200 p-3 flex flex-col items-center text-center" title="${escapeHtml(def.desc)}">
-              <div class="text-2xl mb-1">${def.icon}</div>
+              <div class="mb-1 text-limeu-dark">${icon(def.icon, "w-7 h-7")}</div>
               <div class="text-[10px] font-bold text-charcoal leading-tight">${escapeHtml(def.name)}</div>
               <div class="text-[9px] text-muted mt-0.5">${has ? "Unlocked" : "Locked"}</div>
             </div>`;
@@ -1963,7 +1963,7 @@ function renderDashboard() {
             <div class="font-bold text-charcoal">${escapeHtml(p.title)}</div>
             <div class="text-muted">${escapeHtml(p.college)} • ${escapeHtml(p.category)}</div>
           </div>
-          <button type="button" onclick="openProjectModal('${p.id}')" class="font-bold text-limeu-dark hover:underline">Open →</button>
+          <button type="button" onclick="openProjectModal('${p.id}')" class="font-bold text-limeu-dark hover:underline inline-flex items-center gap-1">Open ${icon("arrowRight", "w-3.5 h-3.5")}</button>
         </div>`
           )
           .join("")
@@ -2132,7 +2132,7 @@ function openPostIdeaModal() {
       </label>
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button>
-        <button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Publish Idea & Create Workspace →</button>
+        <button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800 inline-flex items-center gap-1">Publish Idea & Create Workspace ${icon("arrowRight", "w-3.5 h-3.5")}</button>
       </div>
     </form>`);
 }
@@ -2197,12 +2197,12 @@ function openProjectModal(projId) {
     <div class="mb-5">
       <div class="flex items-center justify-between mb-2">
         <span class="text-xs font-bold text-muted uppercase">Skill Gap Radar</span>
-        <button type="button" onclick="generatePitchDeck('${p.id}')" class="text-[11px] font-bold text-limeu-dark">⬇ Download Pitch Deck</button>
+        <button type="button" onclick="generatePitchDeck('${p.id}')" class="text-[11px] font-bold text-limeu-dark inline-flex items-center gap-1">${icon("download", "w-3.5 h-3.5")} Download Pitch Deck</button>
       </div>
       <div class="bg-canvas rounded-xl border border-gray-200 p-3" style="height:240px"><canvas id="skillGapRadar"></canvas></div>
     </div>
     ${isMember ? `
-      <button type="button" onclick="closeModal(); selectWorkspace('${p.id}'); navigateTo('workspaces')" class="w-full py-3 rounded-full bg-charcoal text-white text-sm font-semibold">Open Project Workspace →</button>
+      <button type="button" onclick="closeModal(); selectWorkspace('${p.id}'); navigateTo('workspaces')" class="w-full py-3 rounded-full bg-charcoal text-white text-sm font-semibold">Open Project Workspace ${icon("arrowRight","w-3.5 h-3.5")}</button>
     ` : `
       <form onsubmit="submitApplication(event, '${p.id}')" class="space-y-3 pt-3 border-t border-gray-100">
         <div class="font-bold text-sm text-charcoal">Request to Join Team</div>
@@ -2215,7 +2215,7 @@ function openProjectModal(projId) {
         </div>
         <textarea id="applyPitch" rows="2" required placeholder="Briefly share why you'd be a great fit..." class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200 text-sm"></textarea>
         <div id="pitchCoachResult" class="hidden text-xs p-3 rounded-xl bg-limeu-soft/50 border border-limeu/30 text-charcoal whitespace-pre-line"></div>
-        <button type="submit" class="w-full py-3 rounded-full bg-charcoal hover:bg-neutral-800 text-white text-sm font-semibold">Send Collaboration Request →</button>
+        <button type="submit" class="w-full py-3 rounded-full bg-charcoal hover:bg-neutral-800 text-white text-sm font-semibold">Send Collaboration Request ${icon("arrowRight","w-3.5 h-3.5")}</button>
       </form>
     `}
     <div class="flex items-center justify-between gap-2 pt-2">
@@ -2368,7 +2368,7 @@ function openOrganizeEventModal() {
         </select>
       </div>
       <textarea id="evDesc" rows="2" required placeholder="What will students build or learn?" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea>
-      <button type="submit" class="w-full py-2.5 rounded-full bg-charcoal text-white font-semibold">Publish Event →</button>
+      <button type="submit" class="w-full py-2.5 rounded-full bg-charcoal text-white font-semibold">Publish Event ${icon("arrowRight","w-3.5 h-3.5")}</button>
     </form>`);
 }
 
@@ -2442,7 +2442,7 @@ async function openPassport(userId) {
         <div class="flex items-center gap-3">
           ${avatar}
           <div>
-            <h2 class="text-xl font-black text-charcoal">${escapeHtml(p.name)} ${p.verified ? '<span class="text-emerald-600 text-sm">✓</span>' : ""}</h2>
+            <h2 class="text-xl font-black text-charcoal">${escapeHtml(p.name)} ${p.verified ? '<span class="text-emerald-600 inline-flex align-middle">' + icon("checkCircle", "w-4 h-4") + '</span>' : ""}</h2>
             <p class="text-xs text-muted">${escapeHtml(p.college)} • CGCU</p>
           </div>
         </div>
@@ -2612,7 +2612,7 @@ function openOpportunityModal() {
       <div><label class="block text-xs font-bold text-muted uppercase mb-1">Category</label><select id="oppCategory" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"><option>Internship</option><option>Freelance</option><option>Research</option><option>Open Source</option><option>Volunteer</option></select></div>
       <div><label class="block text-xs font-bold text-muted uppercase mb-1">Description</label><textarea id="oppDesc" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea></div>
       <div><label class="block text-xs font-bold text-muted uppercase mb-1">Contact URL (optional)</label><input id="oppUrl" type="url" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200" /></div>
-      <button type="submit" class="w-full py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold">Publish Opportunity →</button>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold">Publish Opportunity ${icon("arrowRight","w-3.5 h-3.5")}</button>
     </form>`);
 }
 
@@ -2650,7 +2650,7 @@ function openOfficeHourModal() {
         <div><label class="block text-xs font-bold text-muted uppercase mb-1">Mode</label><select id="ohMode" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"><option>Online</option><option>In-Person</option></select></div>
       </div>
       <div><label class="block text-xs font-bold text-muted uppercase mb-1">Seats</label><input id="ohSeats" type="number" min="1" value="5" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200" /></div>
-      <button type="submit" class="w-full py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold">Publish Office Hours →</button>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-charcoal text-white text-xs font-bold">Publish Office Hours ${icon("arrowRight","w-3.5 h-3.5")}</button>
     </form>`);
 }
 
@@ -2791,7 +2791,7 @@ async function renderSkillSwap() {
                 </div>
                 <div class="text-xl font-black text-charcoal mb-1">${escapeHtml(r.skill)}</div>
                 <div class="text-xs text-muted mb-3">${escapeHtml(r.description || "No description")}</div>
-                ${!isOwn ? `<button type="button" onclick="requestSkillSwap('${r.id}')" class="w-full py-2 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-neutral-800">I can teach this →</button>` : `<button type="button" onclick="toggleSkillRequest('${r.id}', ${!r.is_active})" class="w-full py-2 rounded-xl text-xs font-bold ${r.is_active ? "bg-charcoal text-white hover:bg-neutral-800" : "bg-gray-100 text-charcoal border border-gray-200"}">${r.is_active ? "Active" : "Inactive"}</button>`}
+                ${!isOwn ? `<button type="button" onclick="requestSkillSwap('${r.id}')" class="w-full py-2 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-neutral-800">I can teach this ${icon("arrowRight","w-3.5 h-3.5")}</button>` : `<button type="button" onclick="toggleSkillRequest('${r.id}', ${!r.is_active})" class="w-full py-2 rounded-xl text-xs font-bold ${r.is_active ? "bg-charcoal text-white hover:bg-neutral-800" : "bg-gray-100 text-charcoal border border-gray-200"}">${r.is_active ? "Active" : "Inactive"}</button>`}
               </div>`;
           }).join("")
         : '<div class="text-xs text-muted py-6 text-center">No skill requests yet.</div>';
@@ -2829,7 +2829,7 @@ async function openSkillSwapModal() {
     <form onsubmit="submitSkillOffer(event)" class="space-y-4 text-sm">
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">Skill you can teach</label><input id="swapSkill" type="text" required placeholder="e.g. React, Python, UI Design" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200" /></div>
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">Description (optional)</label><textarea id="swapDesc" rows="2" placeholder="What will they learn?" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea></div>
-      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Offer Skill →</button></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Offer Skill ${icon("arrowRight","w-3.5 h-3.5")}</button></div>
     </form>`);
 }
 
@@ -2952,7 +2952,7 @@ async function openDemoUploadModal() {
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">Project</label><select id="demoProjectId" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200">${mine.map((p) => `<option value="${p.id}">${escapeHtml(p.title)}</option>`).join("")}</select></div>
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">Caption</label><textarea id="demoCaption" rows="2" placeholder="What are you building?" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea></div>
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">Image URL</label><input id="demoImageUrl" type="url" placeholder="https://..." required class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200" /></div>
-      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Post Demo →</button></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Post Demo ${icon("arrowRight","w-3.5 h-3.5")}</button></div>
     </form>`);
 }
 
@@ -3025,7 +3025,7 @@ async function openIncubatorApplicationModal() {
     <form onsubmit="submitIncubatorApplication(event)" class="space-y-4 text-sm">
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">Project</label><select id="incubatorProjectId" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200">${mine.map((p) => `<option value="${p.id}">${escapeHtml(p.title)}</option>`).join("")}</select></div>
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">Why should your project join?</label><textarea id="incubatorMessage" rows="3" required placeholder="Tell us about your project's impact, team, and goals..." class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea></div>
-      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Submit Application →</button></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Submit Application ${icon("arrowRight","w-3.5 h-3.5")}</button></div>
     </form>`);
 }
 
@@ -3065,7 +3065,7 @@ async function openTaskVerificationModal(taskId, taskTitle) {
     <p class="text-xs text-muted mb-4">Confirm that you worked on <strong class="text-charcoal">${escapeHtml(taskTitle)}</strong>. Your verification builds a trusted contribution passport.</p>
     <form onsubmit="submitTaskVerification(event, '${taskId}')" class="space-y-4 text-sm">
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">Evidence URL (optional)</label><input id="verifyEvidence" type="url" placeholder="https://github.com/..." class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200" /></div>
-      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Verify Contribution →</button></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Verify Contribution ${icon("arrowRight","w-3.5 h-3.5")}</button></div>
     </form>`);
 }
 
@@ -3103,13 +3103,13 @@ function trustTier(score) {
 /* --------------------------------------------------------------- achievement badges */
 
 const BADGE_DEFS = [
-  { key: "first_project", name: "First Spark", icon: "\uD83D\uDCA1", desc: "Posted your first project", check: (s) => s.createdProjects >= 1 },
-  { key: "team_player", name: "Team Player", icon: "\uD83E\uDD1D", desc: "Joined 3 projects", check: (s) => s.joinedProjects >= 3 },
-  { key: "verified_5", name: "Proven Builder", icon: "\u2705", desc: "5 verified contributions", check: (s) => s.verifiedTasks >= 5 },
-  { key: "swapper", name: "Skill Trader", icon: "\uD83D\uDD04", desc: "Completed 3 skill swaps", check: (s) => s.completedSwaps >= 3 },
-  { key: "kudos_10", name: "Crowd Favorite", icon: "\uD83C\uDF1F", desc: "Received 10 kudos", check: (s) => s.kudos >= 10 },
-  { key: "finisher", name: "Finisher", icon: "\uD83C\uDFC1", desc: "Completed a project", check: (s) => s.completedProjects >= 1 },
-  { key: "popular", name: "Rising Star", icon: "\uD83D\uDE80", desc: "Trust score 55+", check: (s) => s.trustScore >= 55 }
+  { key: "first_project", name: "First Spark", icon: "bulb", desc: "Posted your first project", check: (s) => s.createdProjects >= 1 },
+  { key: "team_player", name: "Team Player", icon: "users", desc: "Joined 3 projects", check: (s) => s.joinedProjects >= 3 },
+  { key: "verified_5", name: "Proven Builder", icon: "checkCircle", desc: "5 verified contributions", check: (s) => s.verifiedTasks >= 5 },
+  { key: "swapper", name: "Skill Trader", icon: "spark", desc: "Completed 3 skill swaps", check: (s) => s.completedSwaps >= 3 },
+  { key: "kudos_10", name: "Crowd Favorite", icon: "medal", desc: "Received 10 kudos", check: (s) => s.kudos >= 10 },
+  { key: "finisher", name: "Finisher", icon: "trophy", desc: "Completed a project", check: (s) => s.completedProjects >= 1 },
+  { key: "popular", name: "Rising Star", icon: "rocket", desc: "Trust score 55+", check: (s) => s.trustScore >= 55 }
 ];
 
 async function gatherUserStats(userId) {
@@ -3200,7 +3200,7 @@ async function openKudosModal() {
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">To</label><select id="kudosReceiver" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200">${others.map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("")}</select></div>
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">Category</label><select id="kudosCategory" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200">${KUDOS_CATEGORIES.map((c) => `<option>${escapeHtml(c)}</option>`).join("")}</select></div>
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">Note</label><textarea id="kudosMessage" rows="3" required maxlength="200" placeholder="What did they do that made a difference?" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea></div>
-      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Pin to Wall →</button></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Pin to Wall ${icon("arrowRight","w-3.5 h-3.5")}</button></div>
     </form>`);
 }
 
@@ -3249,7 +3249,7 @@ function renderCoFounder() {
   container.innerHTML = `
     <div class="grid lg:grid-cols-2 gap-8">
       <div>
-        <h2 class="font-bold text-lg text-charcoal mb-4">💡 Ideas Looking for Builders</h2>
+        <h2 class="font-bold text-lg text-charcoal mb-4 inline-flex items-center gap-2">${icon("bulb", "w-5 h-5 text-limeu-dark")} Ideas Looking for Builders</h2>
         <div class="space-y-3">
           ${ideaPeople.length ? ideaPeople.map(({ project: p, score }) => `
             <div class="skill-card bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
@@ -3259,12 +3259,12 @@ function renderCoFounder() {
               </div>
               <div class="text-xs text-muted mb-2">${escapeHtml(p.tagline)}</div>
               <div class="text-[11px] text-muted mb-3">Needs: ${p.neededRoles.map((r) => escapeHtml(r)).join(", ") || "anyone"}</div>
-              <button type="button" onclick="openProjectModal('${p.id}')" class="w-full py-2 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-neutral-800">View & Apply →</button>
+              <button type="button" onclick="openProjectModal('${p.id}')" class="w-full py-2 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-neutral-800 inline-flex items-center justify-center gap-1">View & Apply ${icon("arrowRight", "w-3.5 h-3.5")}</button>
             </div>`).join("") : '<div class="text-xs text-muted py-6 text-center">No open ideas right now.</div>'}
         </div>
       </div>
       <div>
-        <h2 class="font-bold text-lg text-charcoal mb-4">🛠️ Builders Looking for Ideas</h2>
+        <h2 class="font-bold text-lg text-charcoal mb-4 inline-flex items-center gap-2">${icon("wrench", "w-5 h-5 text-limeu-dark")} Builders Looking for Ideas</h2>
         <div class="space-y-3">
           ${skillPeople.length ? skillPeople.map(({ student: s, score }) => `
             <div class="skill-card bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
@@ -3360,7 +3360,7 @@ function renderTeamHealth(project) {
             <div class="text-[10px] text-muted w-16 text-right">${m.completed}/${m.assigned}</div>
           </div>`).join("")}
       </div>
-      ${atRisk.length ? `<div class="mt-3 text-[11px] text-red-600 font-semibold">⚠️ ${atRisk.map((m) => escapeHtml(m.name)).join(", ")} may need support.</div>` : ""}
+      ${atRisk.length ? `<div class="mt-3 text-[11px] text-red-600 font-semibold inline-flex items-center gap-1">${icon("warning", "w-3.5 h-3.5")} ${atRisk.map((m) => escapeHtml(m.name)).join(", ")} may need support.</div>` : ""}
     </div>`;
 }
 
