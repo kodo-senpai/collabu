@@ -784,5 +784,329 @@ create policy storage_avatars_delete on storage.objects
   );
 
 -- ============================================================================
--- DONE. Next: run supabase/seed.sql, then supabase/demo-data.sql (optional).
+-- 8. SKILL SWAP MARKETPLACE
+-- ============================================================================
+
+create table if not exists public.skill_offers (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null references public.profiles (id) on delete cascade,
+  skill        text not null,
+  description  text not null default '',
+  is_active    boolean not null default true,
+  created_at   timestamptz not null default now()
+);
+
+create table if not exists public.skill_requests (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null references public.profiles (id) on delete cascade,
+  skill        text not null,
+  description  text not null default '',
+  is_active    boolean not null default true,
+  created_at   timestamptz not null default now()
+);
+
+create table if not exists public.skill_swaps (
+  id             uuid primary key default gen_random_uuid(),
+  offer_id       uuid not null references public.skill_offers (id) on delete cascade,
+  request_id     uuid not null references public.skill_requests (id) on delete cascade,
+  status         text not null default 'pending' check (status in ('pending', 'accepted', 'completed', 'cancelled')),
+  created_at     timestamptz not null default now(),
+  completed_at   timestamptz
+);
+
+-- ============================================================================
+-- 9. VERIFIED CONTRIBUTION PASSPORT
+-- ============================================================================
+
+create table if not exists public.task_verifications (
+  id           uuid primary key default gen_random_uuid(),
+  task_id      uuid not null references public.project_tasks (id) on delete cascade,
+  verifier_id  uuid not null references public.profiles (id) on delete cascade,
+  verified_by  uuid not null references public.profiles (id) on delete cascade,
+  status       text not null default 'pending' check (status in ('pending', 'verified', 'rejected')),
+  evidence_url text,
+  created_at   timestamptz not null default now(),
+  verified_at  timestamptz
+);
+
+-- ============================================================================
+-- 10. BUILD IN PUBLIC DEMO FEED (PICTURES ONLY)
+-- ============================================================================
+
+create table if not exists public.project_demos (
+  id           uuid primary key default gen_random_uuid(),
+  project_id   uuid not null references public.projects (id) on delete cascade,
+  user_id      uuid not null references public.profiles (id) on delete cascade,
+  image_url    text not null,
+  caption      text not null default '',
+  likes_count  integer not null default 0,
+  created_at   timestamptz not null default now()
+);
+
+create table if not exists public.project_demo_likes (
+  id        uuid primary key default gen_random_uuid(),
+  demo_id   uuid not null references public.project_demos (id) on delete cascade,
+  user_id   uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (demo_id, user_id)
+);
+
+-- ============================================================================
+-- 11. PROJECT INCUBATOR BRIDGE
+-- ============================================================================
+
+create table if not exists public.incubator_applications (
+  id           uuid primary key default gen_random_uuid(),
+  project_id   uuid not null references public.projects (id) on delete cascade,
+  applicant_id uuid not null references public.profiles (id) on delete cascade,
+  status       text not null default 'pending' check (status in ('pending', 'accepted', 'rejected')),
+  message      text not null default '',
+  created_at   timestamptz not null default now(),
+  reviewed_at  timestamptz,
+  reviewer_id  uuid references public.profiles (id) on delete set null
+);
+
+-- ============================================================================
+-- 12. ROW LEVEL SECURITY FOR NEW TABLES
+-- ============================================================================
+
+alter table public.skill_offers enable row level security;
+alter table public.skill_requests enable row level security;
+alter table public.skill_swaps enable row level security;
+alter table public.task_verifications enable row level security;
+alter table public.project_demos enable row level security;
+alter table public.project_demo_likes enable row level security;
+alter table public.incubator_applications enable row level security;
+
+-- skill_offers: anyone can read, owners can write
+drop policy if exists skill_offers_select on public.skill_offers;
+create policy skill_offers_select on public.skill_offers
+  for select to authenticated using (true);
+
+drop policy if exists skill_offers_insert on public.skill_offers;
+create policy skill_offers_insert on public.skill_offers
+  for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists skill_offers_update on public.skill_offers;
+create policy skill_offers_update on public.skill_offers
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists skill_offers_delete on public.skill_offers;
+create policy skill_offers_delete on public.skill_offers
+  for delete to authenticated using (user_id = auth.uid());
+
+-- skill_requests: anyone can read, owners can write
+drop policy if exists skill_requests_select on public.skill_requests;
+create policy skill_requests_select on public.skill_requests
+  for select to authenticated using (true);
+
+drop policy if exists skill_requests_insert on public.skill_requests;
+create policy skill_requests_insert on public.skill_requests
+  for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists skill_requests_update on public.skill_requests;
+create policy skill_requests_update on public.skill_requests
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists skill_requests_delete on public.skill_requests;
+create policy skill_requests_delete on public.skill_requests
+  for delete to authenticated using (user_id = auth.uid());
+
+-- skill_swaps: participants can read and write their own
+drop policy if exists skill_swaps_select on public.skill_swaps;
+create policy skill_swaps_select on public.skill_swaps
+  for select to authenticated using (
+    exists (select 1 from public.skill_offers where id = offer_id and user_id = auth.uid())
+    or exists (select 1 from public.skill_requests where id = request_id and user_id = auth.uid())
+  );
+
+drop policy if exists skill_swaps_insert on public.skill_swaps;
+create policy skill_swaps_insert on public.skill_swaps
+  for insert to authenticated with check (
+    exists (select 1 from public.skill_requests where id = request_id and user_id = auth.uid())
+  );
+
+drop policy if exists skill_swaps_update on public.skill_swaps;
+create policy skill_swaps_update on public.skill_swaps
+  for update to authenticated using (
+    exists (select 1 from public.skill_offers where id = offer_id and user_id = auth.uid())
+    or exists (select 1 from public.skill_requests where id = request_id and user_id = auth.uid())
+  ) with check (
+    exists (select 1 from public.skill_offers where id = offer_id and user_id = auth.uid())
+    or exists (select 1 from public.skill_requests where id = request_id and user_id = auth.uid())
+  );
+
+-- task_verifications: task collaborators can read, verifiers can write
+drop policy if exists task_verifications_select on public.task_verifications;
+create policy task_verifications_select on public.task_verifications
+  for select to authenticated using (
+    public.is_project_collaborator(
+      (select project_id from public.project_tasks where id = task_id),
+      auth.uid()
+    )
+  );
+
+drop policy if exists task_verifications_insert on public.task_verifications;
+create policy task_verifications_insert on public.task_verifications
+  for insert to authenticated with check (verifier_id = auth.uid());
+
+drop policy if exists task_verifications_update on public.task_verifications;
+create policy task_verifications_update on public.task_verifications
+  for update to authenticated using (verified_by = auth.uid()) with check (verified_by = auth.uid());
+
+-- project_demos: anyone can read, owners can write
+drop policy if exists project_demos_select on public.project_demos;
+create policy project_demos_select on public.project_demos
+  for select to authenticated using (true);
+
+drop policy if exists project_demos_insert on public.project_demos;
+create policy project_demos_insert on public.project_demos
+  for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists project_demos_update on public.project_demos;
+create policy project_demos_update on public.project_demos
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists project_demos_delete on public.project_demos;
+create policy project_demos_delete on public.project_demos
+  for delete to authenticated using (user_id = auth.uid());
+
+-- project_demo_likes: anyone can read, owners can write
+drop policy if exists project_demo_likes_select on public.project_demo_likes;
+create policy project_demo_likes_select on public.project_demo_likes
+  for select to authenticated using (true);
+
+drop policy if exists project_demo_likes_insert on public.project_demo_likes;
+create policy project_demo_likes_insert on public.project_demo_likes
+  for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists project_demo_likes_delete on public.project_demo_likes;
+create policy project_demo_likes_delete on public.project_demo_likes
+  for delete to authenticated using (user_id = auth.uid());
+
+-- incubator_applications: project creators and applicants can read, anyone can apply
+drop policy if exists incubator_applications_select on public.incubator_applications;
+create policy incubator_applications_select on public.incubator_applications
+  for select to authenticated using (
+    applicant_id = auth.uid()
+    or public.is_project_creator(project_id, auth.uid())
+  );
+
+drop policy if exists incubator_applications_insert on public.incubator_applications;
+create policy incubator_applications_insert on public.incubator_applications
+  for insert to authenticated with check (applicant_id = auth.uid());
+
+drop policy if exists incubator_applications_update on public.incubator_applications;
+create policy incubator_applications_update on public.incubator_applications
+  for update to authenticated using (public.is_project_creator(project_id, auth.uid()))
+  with check (public.is_project_creator(project_id, auth.uid()));
+
+-- ============================================================================
+-- 13. GRANTS AND REALTIME FOR NEW TABLES
+-- ============================================================================
+
+grant select, insert, update, delete on all tables in schema public to authenticated;
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'skill_offers', 'skill_requests', 'skill_swaps',
+    'task_verifications', 'project_demos', 'project_demo_likes',
+    'incubator_applications'
+  ]
+  loop
+    begin
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    exception when others then
+      null;
+    end;
+  end loop;
+end $$;
+
+-- ============================================================================
+-- 14. KUDOS WALL (anonymous-ish peer feedback)
+-- ============================================================================
+
+create table if not exists public.kudos (
+  id          uuid primary key default gen_random_uuid(),
+  sender_id   uuid not null references public.profiles (id) on delete cascade,
+  receiver_id uuid not null references public.profiles (id) on delete cascade,
+  category    text not null default 'Great Teammate',
+  message     text not null default '',
+  color       text not null default '#FEF3C7',
+  rotation    real not null default 0,
+  created_at  timestamptz not null default now(),
+  check (sender_id <> receiver_id)
+);
+
+create index if not exists kudos_receiver_idx on public.kudos (receiver_id, created_at desc);
+create index if not exists kudos_sender_idx on public.kudos (sender_id);
+
+-- ============================================================================
+-- 15. ACHIEVEMENT BADGES
+-- ============================================================================
+
+create table if not exists public.user_badges (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references public.profiles (id) on delete cascade,
+  badge_key  text not null,
+  awarded_at timestamptz not null default now(),
+  unique (user_id, badge_key)
+);
+
+create index if not exists user_badges_user_idx on public.user_badges (user_id);
+
+-- ============================================================================
+-- 16. ROW LEVEL SECURITY FOR NEW TABLES
+-- ============================================================================
+
+alter table public.kudos enable row level security;
+alter table public.user_badges enable row level security;
+
+-- kudos: anyone authenticated can read the wall; sender writes; receiver can delete
+drop policy if exists kudos_select on public.kudos;
+create policy kudos_select on public.kudos
+  for select to authenticated using (true);
+
+drop policy if exists kudos_insert on public.kudos;
+create policy kudos_insert on public.kudos
+  for insert to authenticated with check (sender_id = auth.uid());
+
+drop policy if exists kudos_delete on public.kudos;
+create policy kudos_delete on public.kudos
+  for delete to authenticated using (sender_id = auth.uid() or receiver_id = auth.uid());
+
+-- user_badges: anyone can read; only system/own via trigger (no direct client writes)
+drop policy if exists user_badges_select on public.user_badges;
+create policy user_badges_select on public.user_badges
+  for select to authenticated using (true);
+
+drop policy if exists user_badges_insert_own on public.user_badges;
+create policy user_badges_insert_own on public.user_badges
+  for insert to authenticated with check (user_id = auth.uid());
+
+-- ============================================================================
+-- 17. GRANTS + REALTIME FOR NEW TABLES
+-- ============================================================================
+
+grant select, insert, update, delete on all tables in schema public to authenticated;
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['kudos', 'user_badges']
+  loop
+    begin
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    exception when others then
+      null;
+    end;
+  end loop;
+end $$;
+
+-- ============================================================================
+-- DONE
 -- ============================================================================

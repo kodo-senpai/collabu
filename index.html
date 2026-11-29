@@ -73,6 +73,166 @@
     }
     .animate-in { animation: fadeSlideUp 0.25s ease-out forwards; }
     body.auth-locked > *:not(#authGate):not(style):not(script) { display: none !important; }
+
+    /* --------------------------------------------------------------- Instagram-style animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes heartPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.4); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes heartBreak {
+      0% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0); opacity: 0; }
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(-20px); opacity: 0; }
+    }
+
+    .feed-post {
+      animation: fadeSlideUp 0.3s ease-out;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .feed-post:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+
+    .heart-btn {
+      transition: transform 0.1s ease;
+    }
+    .heart-btn:active {
+      transform: scale(0.9);
+    }
+    .heart-btn.liked {
+      color: #ed4956;
+      animation: heartPop 0.3s ease;
+    }
+
+    .like-burst {
+      position: absolute;
+      pointer-events: none;
+      font-size: 1.5rem;
+      animation: floatUp 0.6s ease-out forwards;
+      z-index: 10;
+    }
+
+    .skill-card {
+      transition: all 0.25s ease;
+      border: 2px solid transparent;
+    }
+    .skill-card:hover {
+      transform: translateY(-4px);
+      border-color: #9AE61B;
+      box-shadow: 0 8px 24px rgba(154, 230, 27, 0.15);
+    }
+
+    .swap-btn {
+      transition: all 0.2s ease;
+    }
+    .swap-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .verified-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      animation: fadeSlideUp 0.4s ease-out;
+    }
+
+    .demo-image {
+      transition: transform 0.3s ease;
+    }
+    .demo-image:hover {
+      transform: scale(1.02);
+    }
+
+    .fade-in-img {
+      opacity: 0;
+      animation: fadeSlideUp 0.5s ease-out forwards;
+    }
+
+    /* Navbar highlight for new views */
+    .nav-btn[data-nav="skill-swap"],
+    .nav-btn[data-nav="demo-feed"],
+    .nav-btn[data-nav="incubator"] {
+      position: relative;
+    }
+
+    /* --------------------------------------------------------------- corkboard kudos wall */
+    .corkboard {
+      background-color: #d2a679;
+      background-image:
+        radial-gradient(circle at 15% 25%, rgba(90,55,20,0.10) 0%, transparent 35%),
+        radial-gradient(circle at 85% 75%, rgba(90,55,20,0.10) 0%, transparent 35%),
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,0.05) 0%, transparent 50%),
+        repeating-linear-gradient(45deg, rgba(120,80,40,0.06) 0px, rgba(120,80,40,0.06) 2px, transparent 2px, transparent 7px),
+        repeating-linear-gradient(-45deg, rgba(120,80,40,0.05) 0px, rgba(120,80,40,0.05) 2px, transparent 2px, transparent 9px);
+      box-shadow: inset 0 0 120px rgba(80,50,20,0.35);
+    }
+
+    .pin-note {
+      position: relative;
+      transform: rotate(var(--rot, 0deg));
+      transition: transform 0.28s cubic-bezier(.2,.8,.3,1.2), box-shadow 0.28s ease;
+      animation: pinDrop 0.5s cubic-bezier(.2,.8,.3,1.2) backwards;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.22);
+    }
+    .pin-note:hover {
+      transform: rotate(0deg) scale(1.06) translateY(-4px);
+      box-shadow: 0 16px 34px rgba(0,0,0,0.30);
+      z-index: 20;
+    }
+    .pushpin {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #ff9b9b, #d63a2f 70%, #a01d14);
+      box-shadow: 0 3px 5px rgba(0,0,0,0.45), inset -2px -2px 3px rgba(0,0,0,0.3);
+      z-index: 5;
+    }
+    .pushpin::after {
+      content: '';
+      position: absolute;
+      top: 3px; left: 4px;
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.7);
+    }
+    @keyframes pinDrop {
+      0% { transform: translateY(-50px) rotate(var(--rot, 0deg)) scale(1.1); opacity: 0; }
+      70% { transform: translateY(4px) rotate(var(--rot, 0deg)) scale(0.98); opacity: 1; }
+      100% { transform: translateY(0) rotate(var(--rot, 0deg)) scale(1); opacity: 1; }
+    }
+
+    .badge-chip {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .badge-chip:hover {
+      transform: translateY(-3px) scale(1.05);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+    .badge-locked {
+      filter: grayscale(1);
+      opacity: 0.45;
+    }
+
+    .trust-ring {
+      transition: stroke-dashoffset 1s ease;
+    }
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-limeu selection:text-charcoal">
@@ -94,7 +254,7 @@
       </button>
 
       <!-- Desktop Nav Links -->
-      <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-muted">
+      <nav class="hidden lg:flex items-center gap-5 text-sm font-medium text-muted">
         <button type="button" data-nav="home" onclick="navigateTo('home')" class="nav-btn hover:text-charcoal transition-colors">Home</button>
         <button type="button" data-nav="explore" onclick="navigateTo('explore')" class="nav-btn hover:text-charcoal transition-colors">Explore Ideas</button>
         <button type="button" data-nav="teammates" onclick="navigateTo('teammates')" class="nav-btn hover:text-charcoal transition-colors">Find Teammates</button>
@@ -103,6 +263,16 @@
         <button type="button" data-nav="hackathons" onclick="navigateTo('hackathons')" class="nav-btn hover:text-charcoal transition-colors">Hackathons</button>
         <button type="button" data-nav="challenges" onclick="navigateTo('challenges')" class="nav-btn hover:text-charcoal transition-colors">Streak Challenge</button>
         <button type="button" data-nav="dashboard" onclick="navigateTo('dashboard')" class="nav-btn hover:text-charcoal transition-colors">Dashboard</button>
+        <div class="relative">
+          <button type="button" onclick="toggleMoreMenu()" class="nav-btn hover:text-charcoal transition-colors flex items-center gap-1">More <span class="text-[10px]">&#9662;</span></button>
+          <div id="moreMenu" class="hidden absolute right-0 mt-2 w-44 bg-white rounded-xl shadow-lg border border-gray-200 p-1.5 z-50">
+            <button type="button" onclick="navigateTo('skill-swap'); toggleMoreMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-muted hover:bg-canvas hover:text-charcoal">Skill Swap</button>
+            <button type="button" onclick="navigateTo('demo-feed'); toggleMoreMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-muted hover:bg-canvas hover:text-charcoal">Demo Feed</button>
+            <button type="button" onclick="navigateTo('incubator'); toggleMoreMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-muted hover:bg-canvas hover:text-charcoal">Incubator</button>
+            <button type="button" onclick="navigateTo('cofounder'); toggleMoreMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-muted hover:bg-canvas hover:text-charcoal">Co-Founder Match</button>
+            <button type="button" onclick="navigateTo('kudos'); toggleMoreMenu()" class="block w-full text-left px-3 py-2 rounded-lg text-sm font-medium text-muted hover:bg-canvas hover:text-charcoal">Kudos Wall</button>
+          </div>
+        </div>
       </nav>
 
       <!-- Right Actions -->
@@ -162,6 +332,11 @@
       <button type="button" onclick="navigateTo('hackathons'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-xl text-sm font-semibold hover:bg-canvas">Hackathons & Communities</button>
       <button type="button" onclick="navigateTo('challenges'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-xl text-sm font-semibold hover:bg-canvas">Streak Challenge</button>
       <button type="button" onclick="navigateTo('dashboard'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-xl text-sm font-semibold hover:bg-canvas">My Dashboard & Profile</button>
+      <button type="button" onclick="navigateTo('skill-swap'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-xl text-sm font-semibold hover:bg-canvas">Skill Swap</button>
+      <button type="button" onclick="navigateTo('demo-feed'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-xl text-sm font-semibold hover:bg-canvas">Demo Feed</button>
+      <button type="button" onclick="navigateTo('incubator'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-xl text-sm font-semibold hover:bg-canvas">Incubator</button>
+      <button type="button" onclick="navigateTo('cofounder'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-xl text-sm font-semibold hover:bg-canvas">Co-Founder Match</button>
+      <button type="button" onclick="navigateTo('kudos'); toggleMobileMenu()" class="block w-full text-left px-3 py-2 rounded-xl text-sm font-semibold hover:bg-canvas">Kudos Wall</button>
     </div>
   </header>
 
@@ -615,7 +790,14 @@
         </div>
       </div>
 
-      <div id="dashStats" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8"></div>
+      <div id="dashStats" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6"></div>
+
+      <div id="trustScoreCard" class="mb-6"></div>
+
+      <div class="mb-8">
+        <h2 class="font-bold text-lg text-charcoal mb-3">Achievements</h2>
+        <div id="badgesRow" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-3"></div>
+      </div>
 
       <div class="grid lg:grid-cols-12 gap-6">
         <div class="lg:col-span-7 bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-5">
@@ -786,6 +968,115 @@
       </div>
     </section>
 
+    <!-- ==================== VIEW: SKILL SWAP MARKETPLACE ==================== -->
+    <section id="view-skill-swap" class="view-section hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-in">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="text-[11px] font-bold tracking-widest uppercase text-limeu-dark">SKILL SWAP MARKETPLACE</span>
+          <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-charcoal mt-1">Trade Skills, Grow Together</h1>
+          <p class="text-sm text-muted mt-1">Offer skills you can teach, request skills you want to learn, and swap with fellow builders.</p>
+        </div>
+        <button type="button" onclick="openSkillSwapModal()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-charcoal text-white text-sm font-semibold hover:bg-neutral-800 self-start">
+          <span>+ Offer a Skill</span>
+        </button>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-8">
+        <div class="space-y-6">
+          <div>
+            <h2 class="font-bold text-lg text-charcoal mb-4">📚 Skills Available to Learn</h2>
+            <div id="skillRequestsList" class="space-y-3">
+              <!-- rendered by JS -->
+            </div>
+          </div>
+          <div>
+            <h2 class="font-bold text-lg text-charcoal mb-4">🤝 Your Active Swaps</h2>
+            <div id="mySkillSwapsList" class="space-y-3">
+              <!-- rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div>
+            <h2 class="font-bold text-lg text-charcoal mb-4">🎓 Skills You Can Teach</h2>
+            <div id="skillOffersList" class="space-y-3">
+              <!-- rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: BUILD IN PUBLIC DEMO FEED ==================== -->
+    <section id="view-demo-feed" class="view-section hidden max-w-md mx-auto py-4 sm:py-6 h-[90vh] flex flex-col animate-in">
+      <div class="flex items-center justify-between px-4 py-3 bg-white/80 backdrop-blur sticky top-0 z-10 border-b border-gray-100">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-full bg-charcoal text-limeu font-bold text-xs flex items-center justify-center">
+            C
+          </div>
+          <div>
+            <div class="text-sm font-bold text-charcoal">Build in Public</div>
+            <div class="text-[10px] text-muted">Live demos from builders</div>
+          </div>
+        </div>
+        <button type="button" onclick="openDemoUploadModal()" class="px-3 py-1.5 rounded-full bg-limeu text-charcoal text-xs font-bold hover:bg-limeu-hover transition-colors">+ Post</button>
+      </div>
+
+      <div id="demoFeedContainer" class="flex-1 overflow-y-auto px-2 pb-4">
+        <!-- Instagram-style feed rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: INCUBATOR BRIDGE ==================== -->
+    <section id="view-incubator" class="view-section hidden max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-in">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="text-[11px] font-bold tracking-widest uppercase text-limeu-dark">PROJECT INCUBATOR</span>
+          <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-charcoal mt-1">Launch Your Project</h1>
+          <p class="text-sm text-muted mt-1">Apply to incubator programs, get mentored, and take your completed project to the real world.</p>
+        </div>
+        <button type="button" onclick="openIncubatorApplicationModal()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-charcoal text-white text-sm font-semibold hover:bg-neutral-800 self-start">
+          <span>+ Apply Now</span>
+        </button>
+      </div>
+
+      <div id="incubatorApplicationsList" class="space-y-4">
+        <!-- rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: KUDOS WALL ==================== -->
+    <section id="view-kudos" class="view-section hidden animate-in">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div>
+            <span class="text-[11px] font-bold tracking-widest uppercase text-limeu-dark">KUDOS WALL</span>
+            <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-charcoal mt-1">The People Behind the Builds</h1>
+            <p class="text-sm text-muted mt-1">Pin a thank-you note to a teammate who made a difference.</p>
+          </div>
+          <button type="button" onclick="openKudosModal()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-charcoal text-white text-sm font-semibold hover:bg-neutral-800 self-start">
+            <span>+ Pin Kudos</span>
+          </button>
+        </div>
+      </div>
+      <div class="corkboard min-h-[70vh] py-10 px-4 sm:px-8">
+        <div id="kudosWallGrid" class="max-w-7xl mx-auto columns-1 sm:columns-2 lg:columns-3 xl:columns-4 gap-5 [column-fill:_balance]">
+          <!-- pinned notes rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: CO-FOUNDER MATCH ==================== -->
+    <section id="view-cofounder" class="view-section hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 animate-in">
+      <div class="mb-8">
+        <span class="text-[11px] font-bold tracking-widest uppercase text-limeu-dark">CO-FOUNDER MATCH</span>
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-charcoal mt-1">Idea People Meet Skill People</h1>
+        <p class="text-sm text-muted mt-1">Have an idea but need a team? Have skills but want a project? Find your other half.</p>
+      </div>
+      <div id="cofounderContent"></div>
+    </section>
+
   </main>
 
   <!-- Footer -->
@@ -823,6 +1114,7 @@
 
   <!-- PWA / Supabase runtime (order matters) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://js.puter.com/v2/"></script>
   <script src="js/config.js"></script>
   <script src="js/supabase.js"></script>

@@ -10,7 +10,7 @@
 
 /* ------------------------------------------------------------------ state */
 
-const VALID_VIEWS = ["home", "explore", "teammates", "connections", "workspaces", "hackathons", "challenges", "dashboard"];
+const VALID_VIEWS = ["home", "explore", "teammates", "connections", "workspaces", "hackathons", "challenges", "dashboard", "skill-swap", "demo-feed", "incubator", "cofounder", "kudos"];
 
 const state = {
   currentView: "home",
@@ -253,6 +253,11 @@ function filterByDomain(domain) {
 
 function toggleMobileMenu() {
   const menu = document.getElementById("mobileMenu");
+  if (menu) menu.classList.toggle("hidden");
+}
+
+function toggleMoreMenu() {
+  const menu = document.getElementById("moreMenu");
   if (menu) menu.classList.toggle("hidden");
 }
 
@@ -871,7 +876,10 @@ function renderWorkspaces() {
               <div class="text-sm font-semibold text-charcoal ${t.status === "Done" ? "line-through opacity-60" : ""}">${escapeHtml(t.title)}</div>
               <div class="text-[11px] text-muted">Assigned to ${escapeHtml(t.assignee)}</div>
             </div>
-            <button type="button" onclick="cycleTaskStatus('${active.id}', '${t.id}')" class="px-3 py-1 rounded-full text-[11px] font-bold ${t.status === "Done" ? "bg-emerald-100 text-emerald-800" : t.status === "In Progress" ? "bg-limeu-soft text-limeu-dark" : "bg-gray-200 text-charcoal"}">${escapeHtml(t.status)}</button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openTaskVerificationModal('${t.id}', '${escapeHtml(t.title).replace(/'/g, "\\'")}')" title="Verify contribution" class="px-2 py-1 rounded-full text-[11px] font-bold bg-white border border-gray-200 text-charcoal hover:border-limeu">✓ Verify</button>
+              <button type="button" onclick="cycleTaskStatus('${active.id}', '${t.id}')" class="px-3 py-1 rounded-full text-[11px] font-bold ${t.status === "Done" ? "bg-emerald-100 text-emerald-800" : t.status === "In Progress" ? "bg-limeu-soft text-limeu-dark" : "bg-gray-200 text-charcoal"}">${escapeHtml(t.status)}</button>
+            </div>
           </div>`).join("") : '<div class="text-xs text-muted py-6 text-center">No tasks yet. Add your first milestone above.</div>'}
       </div>`;
   } else if (state.activeWorkspaceTab === "resources") {
@@ -903,6 +911,7 @@ function renderWorkspaces() {
     const reqs = active.pendingRequests || [];
     body.innerHTML = `
       <div class="space-y-6">
+        ${renderTeamHealth(active)}
         <div>
           <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-2.5">Active Team Members (${active.members.length}/${active.teamSize})</h3>
           <div class="flex flex-wrap gap-2">
@@ -1032,10 +1041,11 @@ async function cycleTaskStatus(projId, taskId) {
   if (!task) return;
   const order = ["To Do", "In Progress", "Done"];
   const next = order[(order.indexOf(task.status) + 1) % order.length];
-  task.status = next;
-  renderWorkspaces();
+
   try {
     await API.updateTaskStatus(taskId, next);
+    task.status = next;
+    renderWorkspaces();
   } catch (err) {
     toastError(err);
   }
@@ -1063,9 +1073,11 @@ async function handleJoinRequest(projId, reqId, approve) {
   const project = state.projects.find((x) => x.id === projId);
   const req = project ? (project.pendingRequests || []).find((r) => r.id === reqId) : null;
 
-  if (project) {
-    project.pendingRequests = (project.pendingRequests || []).filter((r) => r.id !== reqId);
-    if (approve && req) {
+  try {
+    await API.reviewApplication(reqId, approve ? "Accepted" : "Rejected", state.user.id);
+
+    if (project && approve && req) {
+      project.pendingRequests = (project.pendingRequests || []).filter((r) => r.id !== reqId);
       if (!project.memberIds.includes(req.applicantId)) {
         project.memberIds = project.memberIds.concat(req.applicantId);
         project.members = project.members.concat(req.name);
@@ -1078,12 +1090,11 @@ async function handleJoinRequest(projId, reqId, approve) {
         text: req.role + " request accepted — welcome to the team!",
         time: "Just now"
       });
+    } else if (project && !approve) {
+      project.pendingRequests = (project.pendingRequests || []).filter((r) => r.id !== reqId);
     }
-  }
-  renderWorkspaces();
+    renderWorkspaces();
 
-  try {
-    await API.reviewApplication(reqId, approve ? "Accepted" : "Rejected", state.user.id);
     showToast(approve ? "Applicant added to the team!" : "Request declined");
     await refreshAll();
   } catch (err) {
@@ -1841,7 +1852,52 @@ function renderDashboard() {
       <div class="bg-white rounded-2xl border border-gray-200 p-5"><div class="text-2xl font-black text-limeu-dark">${completedEvents}</div><div class="text-xs text-muted mt-0.5">Completed Events</div></div>
       <div class="bg-white rounded-2xl border border-gray-200 p-5"><div class="text-2xl font-black text-charcoal">${state.savedIds.length}</div><div class="text-xs text-muted mt-0.5">Saved Ideas</div></div>
       <div class="bg-white rounded-2xl border border-gray-200 p-5"><div class="text-2xl font-black text-charcoal">${u.skills.length}</div><div class="text-xs text-muted mt-0.5">Verified Skills</div></div>
-      <div class="bg-white rounded-2xl border border-gray-200 p-5"><div class="text-2xl font-black text-limeu-dark">${collabScore}</div><div class="text-xs text-muted mt-0.5">Collab Score</div></div>`;
+      <div class="bg-white rounded-2xl border border-gray-200 p-5"><div class="text-2xl font-black text-limeu-dark">${collabScore}</div><div class="text-xs text-muted mt-0.5">Collab Score</div></div>
+      <div class="bg-white rounded-2xl border border-limeu/40 p-5"><div id="verifiedCount" class="text-2xl font-black text-limeu-dark">0</div><div class="text-xs text-muted mt-0.5">✓ Verified Contributions</div></div>`;
+    renderVerifiedPassport(state.user.id).then((count) => {
+      const el = document.getElementById("verifiedCount");
+      if (el) el.textContent = count;
+    });
+
+    const trustCard = document.getElementById("trustScoreCard");
+    if (trustCard) {
+      gatherUserStats(state.user.id).then((s) => {
+        const tier = trustTier(s.trustScore);
+        const circ = 2 * Math.PI * 30;
+        const offset = circ - (s.trustScore / 100) * circ;
+        trustCard.innerHTML = `
+          <div class="bg-white rounded-2xl border border-gray-200 p-5 flex items-center gap-4">
+            <div class="relative w-20 h-20 shrink-0">
+              <svg class="w-20 h-20 -rotate-90" viewBox="0 0 72 72">
+                <circle cx="36" cy="36" r="30" fill="none" stroke="#e5e7eb" stroke-width="7" />
+                <circle class="trust-ring" cx="36" cy="36" r="30" fill="none" stroke="${tier.ring}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" />
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center text-lg font-black text-charcoal">${s.trustScore}</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-muted">Trust Score</div>
+              <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${tier.color}">${tier.name}</span>
+            </div>
+          </div>`;
+      });
+    }
+
+    const badgesEl = document.getElementById("badgesRow");
+    if (badgesEl) {
+      gatherUserStats(state.user.id).then((s) => {
+        const owned = new Set((s.badges || []).map((b) => b.badge_key));
+        badgesEl.innerHTML = BADGE_DEFS.map((def) => {
+          const has = owned.has(def.key);
+          return `
+            <div class="badge-chip ${has ? "" : "badge-locked"} bg-white rounded-2xl border border-gray-200 p-3 flex flex-col items-center text-center" title="${escapeHtml(def.desc)}">
+              <div class="text-2xl mb-1">${def.icon}</div>
+              <div class="text-[10px] font-bold text-charcoal leading-tight">${escapeHtml(def.name)}</div>
+              <div class="text-[9px] text-muted mt-0.5">${has ? "Unlocked" : "Locked"}</div>
+            </div>`;
+        }).join("");
+        checkAndAwardBadges();
+      });
+    }
   }
 
   setValue("profName", u.name);
@@ -2138,6 +2194,13 @@ function openProjectModal(projId) {
       <div class="p-3 rounded-xl bg-canvas border border-gray-200"><span class="font-bold block text-charcoal mb-1">Skills Needed</span>${p.skills.map((s) => escapeHtml(s)).join(", ")}</div>
       <div class="p-3 rounded-xl bg-canvas border border-gray-200"><span class="font-bold block text-charcoal mb-1">Open Roles (${p.members.length}/${p.teamSize} filled)</span>${p.neededRoles.map((r) => escapeHtml(r)).join(", ")}</div>
     </div>
+    <div class="mb-5">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold text-muted uppercase">Skill Gap Radar</span>
+        <button type="button" onclick="generatePitchDeck('${p.id}')" class="text-[11px] font-bold text-limeu-dark">⬇ Download Pitch Deck</button>
+      </div>
+      <div class="bg-canvas rounded-xl border border-gray-200 p-3" style="height:240px"><canvas id="skillGapRadar"></canvas></div>
+    </div>
     ${isMember ? `
       <button type="button" onclick="closeModal(); selectWorkspace('${p.id}'); navigateTo('workspaces')" class="w-full py-3 rounded-full bg-charcoal text-white text-sm font-semibold">Open Project Workspace →</button>
     ` : `
@@ -2161,6 +2224,7 @@ function openProjectModal(projId) {
         : `<span></span><button type="button" onclick="openReportModal('project', '${p.id}', '${escapeHtml(p.title)}')" class="text-xs font-semibold text-muted hover:text-red-600">Report</button>`}
     </div>
   `);
+  setTimeout(() => renderSkillGapRadar(p), 60);
 }
 
 async function submitApplication(e, projId) {
@@ -2651,9 +2715,730 @@ function renderCurrentView() {
     case "dashboard":
       renderDashboard();
       break;
+    case "skill-swap":
+      renderSkillSwap();
+      break;
+    case "demo-feed":
+      renderDemoFeed();
+      break;
+    case "incubator":
+      renderIncubator();
+      break;
+    case "cofounder":
+      renderCoFounder();
+      break;
+    case "kudos":
+      renderKudosWall();
+      break;
     default:
       renderHome();
   }
+}
+
+/* --------------------------------------------------------------- skill swap marketplace */
+
+async function renderSkillSwap() {
+  try {
+    const [offers, requests, swaps] = await Promise.all([
+      API.listSkillOffers(),
+      API.listSkillRequests(),
+      state.user ? API.listSkillSwaps(state.user.id) : Promise.resolve([])
+    ]);
+
+    const offersEl = document.getElementById("skillOffersList");
+    if (offersEl) {
+      offersEl.innerHTML = offers.length
+        ? offers.map((o) => {
+            const isOwn = state.user && o.user_id === state.user.id;
+            return `
+              <div class="skill-card bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-full bg-charcoal text-limeu font-bold text-xs flex items-center justify-center">${escapeHtml(o.profiles?.initials || "ST")}</div>
+                    <div>
+                      <div class="text-sm font-bold text-charcoal">${escapeHtml(o.profiles?.name || "Student")}</div>
+                      <div class="text-[10px] text-muted">${escapeHtml(o.profiles?.college || "")}</div>
+                    </div>
+                  </div>
+                  ${isOwn ? `<button type="button" onclick="deleteSkillOffer('${o.id}')" class="text-xs text-red-600 hover:underline">Delete</button>` : ""}
+                </div>
+                <div class="text-xl font-black text-charcoal mb-1">${escapeHtml(o.skill)}</div>
+                <div class="text-xs text-muted mb-3">${escapeHtml(o.description || "No description")}</div>
+                <button type="button" onclick="toggleSkillOffer('${o.id}', ${!o.is_active})" class="px-3 py-1.5 rounded-full text-xs font-bold ${o.is_active ? "bg-charcoal text-white hover:bg-neutral-800" : "bg-gray-100 text-charcoal border border-gray-200"}">
+                  ${o.is_active ? "Active" : "Inactive"}
+                </button>
+              </div>`;
+          }).join("")
+        : '<div class="text-xs text-muted py-6 text-center">No skills offered yet. Be the first!</div>';
+    }
+
+    const requestsEl = document.getElementById("skillRequestsList");
+    if (requestsEl) {
+      requestsEl.innerHTML = requests.length
+        ? requests.map((r) => {
+            const isOwn = state.user && r.user_id === state.user.id;
+            return `
+              <div class="skill-card bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-full bg-charcoal text-limeu font-bold text-xs flex items-center justify-center">${escapeHtml(r.profiles?.initials || "ST")}</div>
+                    <div>
+                      <div class="text-sm font-bold text-charcoal">${escapeHtml(r.profiles?.name || "Student")}</div>
+                      <div class="text-[10px] text-muted">${escapeHtml(r.profiles?.college || "")}</div>
+                    </div>
+                  </div>
+                  ${isOwn ? `<button type="button" onclick="deleteSkillRequest('${r.id}')" class="text-xs text-red-600 hover:underline">Delete</button>` : ""}
+                </div>
+                <div class="text-xl font-black text-charcoal mb-1">${escapeHtml(r.skill)}</div>
+                <div class="text-xs text-muted mb-3">${escapeHtml(r.description || "No description")}</div>
+                ${!isOwn ? `<button type="button" onclick="requestSkillSwap('${r.id}')" class="w-full py-2 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-neutral-800">I can teach this →</button>` : `<button type="button" onclick="toggleSkillRequest('${r.id}', ${!r.is_active})" class="w-full py-2 rounded-xl text-xs font-bold ${r.is_active ? "bg-charcoal text-white hover:bg-neutral-800" : "bg-gray-100 text-charcoal border border-gray-200"}">${r.is_active ? "Active" : "Inactive"}</button>`}
+              </div>`;
+          }).join("")
+        : '<div class="text-xs text-muted py-6 text-center">No skill requests yet.</div>';
+    }
+
+    const swapsEl = document.getElementById("mySkillSwapsList");
+    if (swapsEl) {
+      swapsEl.innerHTML = swaps.length
+        ? swaps.map((s) => {
+            const statusColor = s.status === "accepted" ? "bg-emerald-100 text-emerald-800" : s.status === "completed" ? "bg-limeu text-charcoal" : s.status === "cancelled" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800";
+            return `
+              <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusColor}">${escapeHtml(s.status)}</span>
+                </div>
+                <div class="text-sm font-semibold text-charcoal mb-1">Swap: ${escapeHtml(s.skill_offers?.skill || "")} &#8596; ${escapeHtml(s.skill_requests?.skill || "")}</div>
+                <div class="text-xs text-muted mb-3">Started ${API.formatTime(s.created_at)}</div>
+                ${s.status === "pending" ? `<div class="flex gap-2"><button type="button" onclick="updateSkillSwap('${s.id}', 'accepted')" class="flex-1 py-2 rounded-xl bg-charcoal text-white text-xs font-bold">Accept</button><button type="button" onclick="updateSkillSwap('${s.id}', 'cancelled')" class="px-3 py-2 rounded-xl bg-white border border-gray-200 text-xs font-bold">Cancel</button></div>` : s.status === "accepted" ? `<button type="button" onclick="updateSkillSwap('${s.id}', 'completed')" class="w-full py-2 rounded-xl bg-limeu text-charcoal text-xs font-bold">Mark Completed</button>` : ""}
+              </div>`;
+          }).join("")
+        : '<div class="text-xs text-muted py-6 text-center">No active swaps yet.</div>';
+    }
+  } catch (err) {
+    toastError(err);
+  }
+}
+
+async function openSkillSwapModal() {
+  if (!state.user) { navigateTo("dashboard"); return; }
+  openModal(`
+    <div class="flex items-start justify-between mb-4">
+      <h2 class="text-lg font-black text-charcoal">Offer a Skill</h2>
+      <button type="button" onclick="closeModal()" class="p-1.5 rounded-full hover:bg-canvas text-muted">${icon("close", "w-4 h-4")}</button>
+    </div>
+    <form onsubmit="submitSkillOffer(event)" class="space-y-4 text-sm">
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Skill you can teach</label><input id="swapSkill" type="text" required placeholder="e.g. React, Python, UI Design" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200" /></div>
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Description (optional)</label><textarea id="swapDesc" rows="2" placeholder="What will they learn?" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Offer Skill →</button></div>
+    </form>`);
+}
+
+async function submitSkillOffer(e) {
+  e.preventDefault();
+  const skill = (document.getElementById("swapSkill") || {}).value.trim();
+  const desc = (document.getElementById("swapDesc") || {}).value.trim();
+  if (!skill) return;
+  try { await API.createSkillOffer(skill, desc); closeModal(); await renderSkillSwap(); showToast("Skill offered!"); }
+  catch (err) { toastError(err); }
+}
+
+async function deleteSkillOffer(id) {
+  try { await API.deleteSkillOffer(id); await renderSkillSwap(); showToast("Skill offer removed"); }
+  catch (err) { toastError(err); }
+}
+
+async function toggleSkillOffer(id, isActive) {
+  try { await API.updateSkillOffer(id, isActive); await renderSkillSwap(); showToast(isActive ? "Skill offer activated" : "Skill offer deactivated"); }
+  catch (err) { toastError(err); }
+}
+
+async function deleteSkillRequest(id) {
+  try { await API.deleteSkillRequest(id); await renderSkillSwap(); showToast("Skill request removed"); }
+  catch (err) { toastError(err); }
+}
+
+async function toggleSkillRequest(id, isActive) {
+  try { await API.updateSkillRequest(id, isActive); await renderSkillSwap(); showToast(isActive ? "Skill request activated" : "Skill request deactivated"); }
+  catch (err) { toastError(err); }
+}
+
+async function requestSkillSwap(requestId) {
+  if (!state.user) return;
+  try {
+    const offers = await API.listSkillOffers();
+    const myOffer = offers.find((o) => o.user_id === state.user.id);
+    if (!myOffer) { showToast("You need to offer a skill first before requesting a swap."); return; }
+    await API.createSkillSwap(myOffer.id, requestId);
+    showToast("Swap request sent!");
+    await renderSkillSwap();
+  } catch (err) { toastError(err); }
+}
+
+async function updateSkillSwap(swapId, status) {
+  try { await API.updateSkillSwap(swapId, status); await renderSkillSwap(); showToast(`Swap marked as ${status}`); }
+  catch (err) { toastError(err); }
+}
+
+/* --------------------------------------------------------------- build in public demo feed */
+
+async function renderDemoFeed() {
+  const container = document.getElementById("demoFeedContainer");
+  if (!container) return;
+  try {
+    const demos = await API.listProjectDemos(state.user ? state.user.id : null);
+    container.innerHTML = demos.length ? demos.map((d, idx) => `
+      <div class="feed-post bg-white rounded-2xl border border-gray-100 mb-4 overflow-hidden shadow-sm">
+        <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-charcoal text-limeu font-bold text-xs flex items-center justify-center shrink-0">${escapeHtml(d.profiles?.initials || "ST")}</div>
+            <div>
+              <div class="text-sm font-bold text-charcoal leading-tight">${escapeHtml(d.profiles?.name || "Builder")}</div>
+              <div class="text-[10px] text-muted">${escapeHtml(d.projects?.title || "Project")}</div>
+            </div>
+          </div>
+          ${d.user_id === (state.user && state.user.id) ? `<button type="button" onclick="deleteDemo('${d.id}')" class="text-[10px] text-muted hover:text-red-600">Delete</button>` : ""}
+        </div>
+        <div class="relative aspect-video bg-gray-100 overflow-hidden group">
+          <img src="${escapeHtml(d.image_url)}" alt="${escapeHtml(d.caption || "Project demo")}" class="w-full h-full object-cover demo-image fade-in-img" style="animation-delay: ${idx * 0.08}s" onerror="this.style.display='none'" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
+            <div class="w-full"><div class="text-xs font-bold text-white mb-1">${escapeHtml(d.caption || "Check out my build!")}</div><div class="text-[10px] text-gray-200">${API.formatTime(d.created_at)}</div></div>
+          </div>
+        </div>
+        <div class="p-3">
+          <div class="flex items-center gap-3">
+            <button type="button" id="likeBtn-${d.id}" onclick="toggleDemoLikeUI('${d.id}')" class="heart-btn ${d.isLiked ? "liked" : ""} p-1.5 rounded-full hover:bg-gray-100 transition-colors text-lg">${d.isLiked ? "\u2764\uFE0F" : "\uD83E\uDD0D"}</button>
+            <span id="likeCount-${d.id}" class="text-xs font-semibold text-charcoal">${d.likes_count || 0}</span>
+          </div>
+          ${d.caption ? `<div class="text-xs text-charcoal mt-2 leading-snug">${escapeHtml(d.caption)}</div>` : ""}
+        </div>
+      </div>`).join("") : '<div class="text-center text-sm text-muted py-16">No demos yet. Post the first build!</div>';
+  } catch (err) { toastError(err); }
+}
+
+async function toggleDemoLikeUI(demoId) {
+  if (!state.user) return;
+  try {
+    const btn = document.getElementById("likeBtn-" + demoId);
+    const countEl = document.getElementById("likeCount-" + demoId);
+    const isLiked = btn.classList.contains("liked");
+    const newLiked = !isLiked;
+    btn.classList.toggle("liked", newLiked);
+    btn.textContent = newLiked ? "\u2764\uFE0F" : "\uD83E\uDD0D";
+    const currentCount = parseInt(countEl.textContent) || 0;
+    countEl.textContent = newLiked ? currentCount + 1 : Math.max(0, currentCount - 1);
+    if (newLiked) {
+      const burst = document.createElement("div");
+      burst.className = "like-burst";
+      burst.textContent = "\u2764\uFE0F";
+      burst.style.left = "30px";
+      burst.style.bottom = "20px";
+      btn.parentElement.appendChild(burst);
+      setTimeout(() => burst.remove(), 600);
+    }
+    await API.toggleDemoLike(demoId, state.user.id);
+  } catch (err) { toastError(err); await renderDemoFeed(); }
+}
+
+async function openDemoUploadModal() {
+  if (!state.user) { navigateTo("dashboard"); return; }
+  const mine = myProjects();
+  if (!mine.length) { showToast("Create a project first to post a demo."); return; }
+  openModal(`
+    <div class="flex items-start justify-between mb-4">
+      <h2 class="text-lg font-black text-charcoal">Post Demo Picture</h2>
+      <button type="button" onclick="closeModal()" class="p-1.5 rounded-full hover:bg-canvas text-muted">${icon("close", "w-4 h-4")}</button>
+    </div>
+    <form onsubmit="submitDemoUpload(event)" class="space-y-4 text-sm">
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Project</label><select id="demoProjectId" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200">${mine.map((p) => `<option value="${p.id}">${escapeHtml(p.title)}</option>`).join("")}</select></div>
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Caption</label><textarea id="demoCaption" rows="2" placeholder="What are you building?" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea></div>
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Image URL</label><input id="demoImageUrl" type="url" placeholder="https://..." required class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200" /></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Post Demo →</button></div>
+    </form>`);
+}
+
+async function submitDemoUpload(e) {
+  e.preventDefault();
+  const projectId = (document.getElementById("demoProjectId") || {}).value;
+  const caption = (document.getElementById("demoCaption") || {}).value.trim();
+  const imageUrl = (document.getElementById("demoImageUrl") || {}).value.trim();
+  if (!projectId || !imageUrl) return;
+  try { await API.createProjectDemo(projectId, state.user.id, imageUrl, caption); closeModal(); await renderDemoFeed(); showToast("Demo posted!"); }
+  catch (err) { toastError(err); }
+}
+
+async function deleteDemo(id) {
+  if (!confirm("Delete this demo?")) return;
+  try { await API.deleteProjectDemo(id); await renderDemoFeed(); showToast("Demo deleted"); }
+  catch (err) { toastError(err); }
+}
+
+/* --------------------------------------------------------------- project incubator bridge */
+
+async function renderIncubator() {
+  try {
+    const apps = await API.listIncubatorApplications();
+    const container = document.getElementById("incubatorApplicationsList");
+    if (!container) return;
+    const myApps = state.user ? apps.filter((a) => a.applicant_id === state.user.id) : [];
+    const createdApps = state.user ? apps.filter((a) => a.projects && publicIsProjectCreator(a.project_id, state.user.id)) : [];
+
+    container.innerHTML = `
+      <div class="space-y-6">
+        <div>
+          <h2 class="font-bold text-lg text-charcoal mb-4">My Applications</h2>
+          ${myApps.length ? myApps.map((a) => `
+            <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm mb-3">
+              <div class="flex items-center justify-between mb-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status === "accepted" ? "bg-emerald-100 text-emerald-800" : a.status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}">${escapeHtml(a.status)}</span></div>
+              <div class="text-sm font-semibold text-charcoal mb-1">${escapeHtml(a.projects?.title || "Project")}</div>
+              <div class="text-xs text-muted mb-3">${escapeHtml(a.message || "")}</div>
+              <div class="text-xs text-muted">Applied ${API.formatTime(a.created_at)}</div>
+            </div>`).join("") : '<div class="text-xs text-muted py-4 text-center">No applications yet.</div>'}
+        </div>
+        <div>
+          <h2 class="font-bold text-lg text-charcoal mb-4">Applications to My Projects</h2>
+          ${createdApps.length ? createdApps.map((a) => `
+            <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm mb-3">
+              <div class="flex items-center justify-between mb-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status === "accepted" ? "bg-emerald-100 text-emerald-800" : a.status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}">${escapeHtml(a.status)}</span></div>
+              <div class="text-sm font-semibold text-charcoal mb-1">${escapeHtml(a.profiles?.name || "Applicant")}</div>
+              <div class="text-xs text-muted mb-3">${escapeHtml(a.message || "")}</div>
+              ${a.status === "pending" ? `<div class="flex gap-2"><button type="button" onclick="reviewIncubatorApp('${a.id}', 'accepted')" class="flex-1 py-2 rounded-xl bg-charcoal text-white text-xs font-bold">Accept</button><button type="button" onclick="reviewIncubatorApp('${a.id}', 'rejected')" class="px-3 py-2 rounded-xl bg-white border border-gray-200 text-xs font-bold">Reject</button></div>` : ""}
+            </div>`).join("") : '<div class="text-xs text-muted py-4 text-center">No applications to your projects yet.</div>'}
+        </div>
+      </div>`;
+  } catch (err) { toastError(err); }
+}
+
+function publicIsProjectCreator(projectId, userId) {
+  const p = state.projects.find((x) => x.id === projectId);
+  return p && p.creatorId === userId;
+}
+
+async function openIncubatorApplicationModal() {
+  if (!state.user) { navigateTo("dashboard"); return; }
+  const mine = myProjects();
+  if (!mine.length) { showToast("Create a project first to apply to incubator."); return; }
+  openModal(`
+    <div class="flex items-start justify-between mb-4">
+      <h2 class="text-lg font-black text-charcoal">Apply to Incubator</h2>
+      <button type="button" onclick="closeModal()" class="p-1.5 rounded-full hover:bg-canvas text-muted">${icon("close", "w-4 h-4")}</button>
+    </div>
+    <form onsubmit="submitIncubatorApplication(event)" class="space-y-4 text-sm">
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Project</label><select id="incubatorProjectId" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200">${mine.map((p) => `<option value="${p.id}">${escapeHtml(p.title)}</option>`).join("")}</select></div>
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Why should your project join?</label><textarea id="incubatorMessage" rows="3" required placeholder="Tell us about your project's impact, team, and goals..." class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Submit Application →</button></div>
+    </form>`);
+}
+
+async function submitIncubatorApplication(e) {
+  e.preventDefault();
+  const projectId = (document.getElementById("incubatorProjectId") || {}).value;
+  const message = (document.getElementById("incubatorMessage") || {}).value.trim();
+  if (!projectId || !message) return;
+  try { await API.createIncubatorApplication(projectId, state.user.id, message); closeModal(); await renderIncubator(); showToast("Application submitted!"); }
+  catch (err) { toastError(err); }
+}
+
+async function reviewIncubatorApp(appId, status) {
+  if (!state.user) return;
+  try { await API.updateIncubatorApplication(appId, status, state.user.id); await renderIncubator(); showToast(`Application ${status}`); }
+  catch (err) { toastError(err); }
+}
+
+/* --------------------------------------------------------------- verified contribution passport */
+
+async function renderVerifiedPassport(userId) {
+  try {
+    const verified = await API.getMyVerifiedTasks(userId);
+    return verified.length;
+  } catch (_) {
+    return 0;
+  }
+}
+
+async function openTaskVerificationModal(taskId, taskTitle) {
+  if (!state.user) return;
+  openModal(`
+    <div class="flex items-start justify-between mb-4">
+      <h2 class="text-lg font-black text-charcoal">Verify Contribution</h2>
+      <button type="button" onclick="closeModal()" class="p-1.5 rounded-full hover:bg-canvas text-muted">${icon("close", "w-4 h-4")}</button>
+    </div>
+    <p class="text-xs text-muted mb-4">Confirm that you worked on <strong class="text-charcoal">${escapeHtml(taskTitle)}</strong>. Your verification builds a trusted contribution passport.</p>
+    <form onsubmit="submitTaskVerification(event, '${taskId}')" class="space-y-4 text-sm">
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Evidence URL (optional)</label><input id="verifyEvidence" type="url" placeholder="https://github.com/..." class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200" /></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Verify Contribution →</button></div>
+    </form>`);
+}
+
+async function submitTaskVerification(e, taskId) {
+  e.preventDefault();
+  const evidence = (document.getElementById("verifyEvidence") || {}).value.trim();
+  try {
+    await API.createTaskVerification(taskId, state.user.id, evidence);
+    closeModal();
+    showToast("Contribution verified!");
+    if (state.currentView === "workspaces") renderWorkspaces();
+  } catch (err) { toastError(err); }
+}
+
+/* --------------------------------------------------------------- trust score + tiers */
+
+function computeTrustScore(stats) {
+  stats = stats || {};
+  let score = 0;
+  score += Math.min(30, (stats.verifiedTasks || 0) * 6);
+  score += Math.min(25, (stats.completedProjects || 0) * 8);
+  score += Math.min(20, (stats.completedSwaps || 0) * 5);
+  score += Math.min(15, (stats.endorsements || 0) * 3);
+  score += Math.min(10, (stats.kudos || 0) * 2);
+  return Math.max(0, Math.min(100, score));
+}
+
+function trustTier(score) {
+  if (score >= 80) return { name: "Elite Builder", color: "bg-purple-100 text-purple-800", ring: "#9333ea" };
+  if (score >= 55) return { name: "Trusted Builder", color: "bg-emerald-100 text-emerald-800", ring: "#10b981" };
+  if (score >= 30) return { name: "Rising Builder", color: "bg-limeu-soft text-limeu-dark", ring: "#9AE61B" };
+  return { name: "Rookie Builder", color: "bg-gray-100 text-charcoal", ring: "#9ca3af" };
+}
+
+/* --------------------------------------------------------------- achievement badges */
+
+const BADGE_DEFS = [
+  { key: "first_project", name: "First Spark", icon: "\uD83D\uDCA1", desc: "Posted your first project", check: (s) => s.createdProjects >= 1 },
+  { key: "team_player", name: "Team Player", icon: "\uD83E\uDD1D", desc: "Joined 3 projects", check: (s) => s.joinedProjects >= 3 },
+  { key: "verified_5", name: "Proven Builder", icon: "\u2705", desc: "5 verified contributions", check: (s) => s.verifiedTasks >= 5 },
+  { key: "swapper", name: "Skill Trader", icon: "\uD83D\uDD04", desc: "Completed 3 skill swaps", check: (s) => s.completedSwaps >= 3 },
+  { key: "kudos_10", name: "Crowd Favorite", icon: "\uD83C\uDF1F", desc: "Received 10 kudos", check: (s) => s.kudos >= 10 },
+  { key: "finisher", name: "Finisher", icon: "\uD83C\uDFC1", desc: "Completed a project", check: (s) => s.completedProjects >= 1 },
+  { key: "popular", name: "Rising Star", icon: "\uD83D\uDE80", desc: "Trust score 55+", check: (s) => s.trustScore >= 55 }
+];
+
+async function gatherUserStats(userId) {
+  const [myProjects, verified, swaps, kudos, badges] = await Promise.all([
+    Promise.resolve(state.projects.filter((p) => p.creatorId === userId || (p.memberIds || []).includes(userId))),
+    API.getMyVerifiedTasks(userId).catch(() => []),
+    API.listSkillSwaps(userId).catch(() => []),
+    API.listKudos().catch(() => []),
+    API.listUserBadges(userId).catch(() => [])
+  ]);
+  const createdProjects = myProjects.filter((p) => p.creatorId === userId).length;
+  const joinedProjects = myProjects.filter((p) => p.creatorId !== userId).length;
+  const completedProjects = myProjects.filter((p) => p.completed).length;
+  const completedSwaps = swaps.filter((s) => s.status === "completed").length;
+  const kudosCount = kudos.filter((k) => k.receiver_id === userId).length;
+  const stats = {
+    createdProjects,
+    joinedProjects,
+    completedProjects,
+    verifiedTasks: verified.length,
+    completedSwaps,
+    endorsements: 0,
+    kudos: kudosCount,
+    trustScore: 0,
+    badges
+  };
+  stats.trustScore = computeTrustScore(stats);
+  return stats;
+}
+
+async function checkAndAwardBadges() {
+  if (!state.user) return;
+  try {
+    const stats = await gatherUserStats(state.user.id);
+    const owned = new Set((stats.badges || []).map((b) => b.badge_key));
+    for (const def of BADGE_DEFS) {
+      if (!owned.has(def.key) && def.check(stats)) {
+        await API.awardBadge(state.user.id, def.key);
+        owned.add(def.key);
+        showToast("Achievement unlocked: " + def.icon + " " + def.name);
+      }
+    }
+  } catch (_) {}
+}
+
+/* --------------------------------------------------------------- kudos wall */
+
+const KUDOS_COLORS = ["#FEF3C7", "#DBEAFE", "#FCE7F3", "#DCFCE7", "#EDE9FE", "#FFE4E6"];
+const KUDOS_CATEGORIES = ["Great Teammate", "Fast Learner", "Creative Thinker", "Reliable", "Above & Beyond"];
+
+async function renderKudosWall() {
+  const grid = document.getElementById("kudosWallGrid");
+  if (!grid) return;
+  try {
+    const kudos = await API.listKudos();
+    if (!kudos.length) {
+      grid.innerHTML = '<div class="text-center text-white/90 font-semibold py-20 col-span-full">The wall is empty. Be the first to pin kudos to a teammate!</div>';
+      return;
+    }
+    grid.innerHTML = kudos.map((k, i) => {
+      const rot = (k.rotation || ((i % 5) - 2) * 1.5).toFixed(2);
+      const mine = state.user && (k.sender_id === state.user.id || k.receiver_id === state.user.id);
+      return `
+        <div class="pin-note rounded-md p-5 mb-5 break-inside-avoid" style="--rot:${rot}deg; background:${escapeHtml(k.color || "#FEF3C7")}; animation-delay:${(i % 8) * 0.06}s">
+          <div class="pushpin"></div>
+          <div class="text-[10px] font-black uppercase tracking-wider text-black/50 mb-1">${escapeHtml(k.category)}</div>
+          <div class="text-sm text-charcoal leading-snug mb-3">${escapeHtml(k.message)}</div>
+          <div class="flex items-center justify-between">
+            <div class="text-[11px] font-bold text-charcoal/80">to ${escapeHtml(k.receiver?.name || "a builder")}</div>
+            ${mine ? `<button type="button" onclick="deleteKudosNote('${k.id}')" class="text-[10px] text-black/40 hover:text-red-600">&times;</button>` : ""}
+          </div>
+          <div class="text-[10px] text-black/40 mt-1">— ${escapeHtml(k.sender?.name || "Anonymous")} · ${API.formatTime(k.created_at)}</div>
+        </div>`;
+    }).join("");
+  } catch (err) { toastError(err); }
+}
+
+async function openKudosModal() {
+  if (!state.user) { navigateTo("dashboard"); return; }
+  const others = state.students.filter((s) => s.id !== state.user.id);
+  if (!others.length) { showToast("No other builders to pin kudos to yet."); return; }
+  openModal(`
+    <div class="flex items-start justify-between mb-4">
+      <h2 class="text-lg font-black text-charcoal">Pin Kudos</h2>
+      <button type="button" onclick="closeModal()" class="p-1.5 rounded-full hover:bg-canvas text-muted">${icon("close", "w-4 h-4")}</button>
+    </div>
+    <form onsubmit="submitKudos(event)" class="space-y-4 text-sm">
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">To</label><select id="kudosReceiver" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200">${others.map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("")}</select></div>
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Category</label><select id="kudosCategory" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200">${KUDOS_CATEGORIES.map((c) => `<option>${escapeHtml(c)}</option>`).join("")}</select></div>
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Note</label><textarea id="kudosMessage" rows="3" required maxlength="200" placeholder="What did they do that made a difference?" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Pin to Wall →</button></div>
+    </form>`);
+}
+
+async function submitKudos(e) {
+  e.preventDefault();
+  const receiverId = (document.getElementById("kudosReceiver") || {}).value;
+  const category = (document.getElementById("kudosCategory") || {}).value || KUDOS_CATEGORIES[0];
+  const message = (document.getElementById("kudosMessage") || {}).value.trim();
+  if (!receiverId || !message) return;
+  try {
+    const color = KUDOS_COLORS[Math.floor(Math.random() * KUDOS_COLORS.length)];
+    const rotation = (Math.random() * 6 - 3);
+    await API.createKudos(state.user.id, receiverId, category, message, color, rotation);
+    await API.notifyUser(receiverId, "You received kudos: " + category + "!");
+    closeModal();
+    await renderKudosWall();
+    showToast("Kudos pinned to the wall!");
+    checkAndAwardBadges();
+  } catch (err) { toastError(err); }
+}
+
+async function deleteKudosNote(id) {
+  try { await API.deleteKudos(id); await renderKudosWall(); }
+  catch (err) { toastError(err); }
+}
+
+/* --------------------------------------------------------------- co-founder match */
+
+function renderCoFounder() {
+  const container = document.getElementById("cofounderContent");
+  if (!container) return;
+  if (!state.user) { container.innerHTML = ""; return; }
+
+  const myIdeas = state.projects.filter((p) => p.creatorId === state.user.id && !p.completed);
+  const ideaPeople = state.projects
+    .filter((p) => p.creatorId !== state.user.id && !p.completed)
+    .map((p) => ({ project: p, score: computeMatchScore(p.skills) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
+
+  const skillPeople = state.students
+    .map((s) => ({ student: s, score: computeMatchScore(s.skills) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
+
+  container.innerHTML = `
+    <div class="grid lg:grid-cols-2 gap-8">
+      <div>
+        <h2 class="font-bold text-lg text-charcoal mb-4">💡 Ideas Looking for Builders</h2>
+        <div class="space-y-3">
+          ${ideaPeople.length ? ideaPeople.map(({ project: p, score }) => `
+            <div class="skill-card bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-1">
+                <div class="text-sm font-bold text-charcoal">${escapeHtml(p.title)}</div>
+                <span class="px-2 py-0.5 rounded-full bg-limeu-soft text-limeu-dark text-[10px] font-extrabold">${score}% match</span>
+              </div>
+              <div class="text-xs text-muted mb-2">${escapeHtml(p.tagline)}</div>
+              <div class="text-[11px] text-muted mb-3">Needs: ${p.neededRoles.map((r) => escapeHtml(r)).join(", ") || "anyone"}</div>
+              <button type="button" onclick="openProjectModal('${p.id}')" class="w-full py-2 rounded-xl bg-charcoal text-white text-xs font-bold hover:bg-neutral-800">View & Apply →</button>
+            </div>`).join("") : '<div class="text-xs text-muted py-6 text-center">No open ideas right now.</div>'}
+        </div>
+      </div>
+      <div>
+        <h2 class="font-bold text-lg text-charcoal mb-4">🛠️ Builders Looking for Ideas</h2>
+        <div class="space-y-3">
+          ${skillPeople.length ? skillPeople.map(({ student: s, score }) => `
+            <div class="skill-card bg-white rounded-2xl border border-gray-200 p-4 shadow-sm">
+              <div class="flex items-center justify-between mb-1">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-full bg-charcoal text-limeu font-bold text-xs flex items-center justify-center">${escapeHtml(s.initials)}</div>
+                  <div><div class="text-sm font-bold text-charcoal">${escapeHtml(s.name)}</div><div class="text-[10px] text-muted">${escapeHtml(s.role)}</div></div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-limeu-soft text-limeu-dark text-[10px] font-extrabold">${score}%</span>
+              </div>
+              <div class="text-[11px] text-muted mb-3">${(s.skills || []).slice(0, 4).map((sk) => escapeHtml(sk)).join(", ") || "Generalist"}</div>
+              <div class="flex gap-2">
+                <button type="button" onclick="openStudentModal('${s.id}')" class="flex-1 py-2 rounded-xl bg-charcoal text-white text-xs font-bold">View</button>
+                <button type="button" onclick="connectStudent('${s.id}')" class="px-3 py-2 rounded-xl bg-canvas border border-gray-200 text-xs font-bold">Connect</button>
+              </div>
+            </div>`).join("") : '<div class="text-xs text-muted py-6 text-center">No builders yet.</div>'}
+        </div>
+      </div>
+    </div>
+    ${myIdeas.length ? `
+    <div class="mt-8 bg-limeu-soft/40 border border-limeu/30 rounded-2xl p-5">
+      <h3 class="font-bold text-sm text-charcoal mb-2">Your open ideas are visible to builders above</h3>
+      <div class="flex flex-wrap gap-2">${myIdeas.map((p) => `<button type="button" onclick="openProjectModal('${p.id}')" class="px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-semibold">${escapeHtml(p.title)}</button>`).join("")}</div>
+    </div>` : ""}`;
+}
+
+/* --------------------------------------------------------------- skill gap radar */
+
+let _radarChart = null;
+function renderSkillGapRadar(project) {
+  const target = document.getElementById("skillGapRadar");
+  if (!target || typeof Chart === "undefined") return;
+  const needed = (project.neededRoles || []).slice(0, 6);
+  const memberSkills = new Set();
+  (project.memberIds || []).forEach((id) => {
+    const s = state.students.find((x) => x.id === id);
+    (s?.skills || []).forEach((sk) => memberSkills.add(sk.toLowerCase()));
+  });
+  (state.user?.skills || []).forEach((sk) => memberSkills.add(sk.toLowerCase()));
+  const have = needed.map((r) => (memberSkills.has(r.toLowerCase()) ? 100 : 20));
+
+  if (_radarChart) { _radarChart.destroy(); _radarChart = null; }
+  _radarChart = new Chart(target.getContext("2d"), {
+    type: "radar",
+    data: {
+      labels: needed.length ? needed : ["General"],
+      datasets: [
+        { label: "Team Coverage", data: needed.length ? have : [60], backgroundColor: "rgba(154,230,27,0.25)", borderColor: "#9AE61B", borderWidth: 2, pointBackgroundColor: "#4D7C0F" },
+        { label: "Required", data: needed.length ? needed.map(() => 100) : [100], backgroundColor: "rgba(17,19,21,0.05)", borderColor: "#111315", borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom", labels: { font: { size: 10 } } } },
+      scales: { r: { beginAtZero: true, max: 100, ticks: { display: false }, grid: { color: "rgba(0,0,0,0.08)" }, pointLabels: { font: { size: 10 } } } }
+    }
+  });
+}
+
+/* --------------------------------------------------------------- team health */
+
+function renderTeamHealth(project) {
+  const tasks = project.tasks || [];
+  const total = tasks.length;
+  const done = tasks.filter((t) => t.status === "Done").length;
+  const inProgress = tasks.filter((t) => t.status === "In Progress").length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+
+  const perMember = (project.memberIds || []).map((id, i) => {
+    const name = (project.members || [])[i] || "Member";
+    const assigned = tasks.filter((t) => t.assigneeId === id);
+    const completed = assigned.filter((t) => t.status === "Done").length;
+    const rate = assigned.length ? Math.round((completed / assigned.length) * 100) : 0;
+    return { name, assigned: assigned.length, completed, rate };
+  });
+
+  const atRisk = perMember.filter((m) => m.assigned > 0 && m.rate < 34);
+
+  return `
+    <div class="bg-white rounded-2xl border border-gray-200 p-5 mb-4">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-3">Team Health</h3>
+      <div class="grid grid-cols-3 gap-3 mb-4">
+        <div class="p-3 rounded-xl bg-canvas border border-gray-200"><div class="text-xl font-black text-charcoal">${pct}%</div><div class="text-[10px] text-muted">Overall Progress</div></div>
+        <div class="p-3 rounded-xl bg-canvas border border-gray-200"><div class="text-xl font-black text-charcoal">${done}/${total}</div><div class="text-[10px] text-muted">Tasks Done</div></div>
+        <div class="p-3 rounded-xl ${atRisk.length ? "bg-red-50 border-red-200" : "bg-canvas border-gray-200"} border"><div class="text-xl font-black ${atRisk.length ? "text-red-600" : "text-charcoal"}">${atRisk.length}</div><div class="text-[10px] text-muted">At-Risk Members</div></div>
+      </div>
+      <div class="space-y-2">
+        ${perMember.map((m) => `
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-semibold text-charcoal truncate w-28">${escapeHtml(m.name)}</div>
+            <div class="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden"><div class="h-full ${m.rate >= 66 ? "bg-emerald-500" : m.rate >= 34 ? "bg-amber-400" : "bg-red-400"}" style="width:${m.rate}%"></div></div>
+            <div class="text-[10px] text-muted w-16 text-right">${m.completed}/${m.assigned}</div>
+          </div>`).join("")}
+      </div>
+      ${atRisk.length ? `<div class="mt-3 text-[11px] text-red-600 font-semibold">⚠️ ${atRisk.map((m) => escapeHtml(m.name)).join(", ")} may need support.</div>` : ""}
+    </div>`;
+}
+
+/* --------------------------------------------------------------- pitch deck generator */
+
+function generatePitchDeck(projId) {
+  const p = state.projects.find((x) => x.id === projId);
+  if (!p) return;
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#111315";
+  ctx.fillRect(0, 0, 1080, 1350);
+  ctx.fillStyle = "#9AE61B";
+  ctx.fillRect(0, 0, 1080, 18);
+  ctx.fillRect(0, 1332, 1080, 18);
+
+  ctx.fillStyle = "#9AE61B";
+  ctx.font = "bold 34px Inter, sans-serif";
+  ctx.fillText("CollabU  ·  PITCH", 80, 130);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "black 72px Inter, sans-serif";
+  wrapText(ctx, p.title, 80, 260, 920, 80);
+
+  ctx.fillStyle = "#9AE61B";
+  ctx.font = "bold 40px Inter, sans-serif";
+  wrapText(ctx, p.tagline || "", 80, 520, 920, 50);
+
+  ctx.fillStyle = "#CBD5E1";
+  ctx.font = "30px Inter, sans-serif";
+  wrapText(ctx, (p.description || "").slice(0, 220), 80, 640, 920, 44);
+
+  ctx.fillStyle = "#111315";
+  ctx.fillRect(80, 920, 920, 2);
+
+  ctx.fillStyle = "#9AE61B";
+  ctx.font = "bold 30px Inter, sans-serif";
+  ctx.fillText("SKILLS", 80, 990);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "28px Inter, sans-serif";
+  wrapText(ctx, (p.skills || []).join("  ·  ") || "Open to all", 80, 1040, 920, 40);
+
+  ctx.fillStyle = "#9AE61B";
+  ctx.font = "bold 30px Inter, sans-serif";
+  ctx.fillText("TEAM", 80, 1130);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "28px Inter, sans-serif";
+  wrapText(ctx, (p.members || []).join(", ") || "Building the team", 80, 1180, 920, 40);
+
+  ctx.fillStyle = "#64748B";
+  ctx.font = "24px Inter, sans-serif";
+  ctx.fillText(p.category + "  ·  " + p.type + "  ·  " + p.college, 80, 1290);
+
+  const link = document.createElement("a");
+  link.download = (p.title || "collabu").replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-pitch.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+  showToast("Pitch deck downloaded!");
+}
+
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = String(text || "").split(" ");
+  let line = "";
+  let curY = y;
+  for (let n = 0; n < words.length; n++) {
+    const test = line + words[n] + " ";
+    if (ctx.measureText(test).width > maxWidth && n > 0) {
+      ctx.fillText(line, x, curY);
+      line = words[n] + " ";
+      curY += lineHeight;
+    } else {
+      line = test;
+    }
+  }
+  ctx.fillText(line, x, curY);
 }
 
 /* --------------------------------------------------------------- lifecycle */
@@ -2699,6 +3484,7 @@ async function start() {
     await storeGithubSessionIfAny();
     navigateTo(parseHash(), true);
     ensureProfile();
+    checkAndAwardBadges();
 
     const profileMatch = (window.location.hash || "").match(/^#profile\/(.+)$/);
     if (profileMatch) {
@@ -2792,6 +3578,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(window.location.protocol)) 
 window.navigateTo = navigateTo;
 window.filterByDomain = filterByDomain;
 window.toggleMobileMenu = toggleMobileMenu;
+window.toggleMoreMenu = toggleMoreMenu;
 window.toggleNotifications = toggleNotifications;
 window.markAllNotificationsRead = markAllNotificationsRead;
 window.toggleSaveProject = toggleSaveProject;
@@ -2846,3 +3633,24 @@ window.saveUserProfile = saveUserProfile;
 window.handleAvatarChange = handleAvatarChange;
 window.showToast = showToast;
 window.signOutApp = signOutApp;
+window.openSkillSwapModal = openSkillSwapModal;
+window.submitSkillOffer = submitSkillOffer;
+window.deleteSkillOffer = deleteSkillOffer;
+window.toggleSkillOffer = toggleSkillOffer;
+window.deleteSkillRequest = deleteSkillRequest;
+window.toggleSkillRequest = toggleSkillRequest;
+window.requestSkillSwap = requestSkillSwap;
+window.updateSkillSwap = updateSkillSwap;
+window.openDemoUploadModal = openDemoUploadModal;
+window.submitDemoUpload = submitDemoUpload;
+window.toggleDemoLikeUI = toggleDemoLikeUI;
+window.deleteDemo = deleteDemo;
+window.openIncubatorApplicationModal = openIncubatorApplicationModal;
+window.submitIncubatorApplication = submitIncubatorApplication;
+window.reviewIncubatorApp = reviewIncubatorApp;
+window.openTaskVerificationModal = openTaskVerificationModal;
+window.submitTaskVerification = submitTaskVerification;
+window.openKudosModal = openKudosModal;
+window.submitKudos = submitKudos;
+window.deleteKudosNote = deleteKudosNote;
+window.generatePitchDeck = generatePitchDeck;

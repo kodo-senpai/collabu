@@ -910,6 +910,322 @@
     return (data || []).map((r) => r.office_hour_id);
   }
 
+  /* ------------------------------------------------------ skill swap */
+  async function listSkillOffers() {
+    const { data, error } = await sb()
+      .from("skill_offers")
+      .select("*, profiles(name, initials, college, avatar_url)")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function createSkillOffer(skill, description) {
+    const { error } = await sb()
+      .from("skill_offers")
+      .insert({ skill, description });
+    if (error) throw error;
+  }
+
+  async function updateSkillOffer(offerId, isActive) {
+    const { error } = await sb()
+      .from("skill_offers")
+      .update({ is_active: isActive })
+      .eq("id", offerId);
+    if (error) throw error;
+  }
+
+  async function deleteSkillOffer(offerId) {
+    const { error } = await sb()
+      .from("skill_offers")
+      .delete()
+      .eq("id", offerId);
+    if (error) throw error;
+  }
+
+  async function listSkillRequests() {
+    const { data, error } = await sb()
+      .from("skill_requests")
+      .select("*, profiles(name, initials, college, avatar_url)")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function createSkillRequest(skill, description) {
+    const { error } = await sb()
+      .from("skill_requests")
+      .insert({ skill, description });
+    if (error) throw error;
+  }
+
+  async function updateSkillRequest(requestId, isActive) {
+    const { error } = await sb()
+      .from("skill_requests")
+      .update({ is_active: isActive })
+      .eq("id", requestId);
+    if (error) throw error;
+  }
+
+  async function deleteSkillRequest(requestId) {
+    const { error } = await sb()
+      .from("skill_requests")
+      .delete()
+      .eq("id", requestId);
+    if (error) throw error;
+  }
+
+  async function createSkillSwap(offerId, requestId) {
+    const { error } = await sb()
+      .from("skill_swaps")
+      .insert({ offer_id: offerId, request_id: requestId, status: "pending" });
+    if (error) throw error;
+  }
+
+  async function updateSkillSwap(swapId, status) {
+    const { error } = await sb()
+      .from("skill_swaps")
+      .update({ status, completed_at: status === "completed" ? new Date().toISOString() : null })
+      .eq("id", swapId);
+    if (error) throw error;
+  }
+
+  async function listSkillSwaps(userId) {
+    const [offersRes, requestsRes] = await Promise.all([
+      sb().from("skill_offers").select("id").eq("user_id", userId),
+      sb().from("skill_requests").select("id").eq("user_id", userId)
+    ]);
+    if (offersRes.error) throw offersRes.error;
+    if (requestsRes.error) throw requestsRes.error;
+
+    const offerIds = (offersRes.data || []).map((o) => o.id);
+    const requestIds = (requestsRes.data || []).map((r) => r.id);
+    if (!offerIds.length && !requestIds.length) return [];
+
+    const orParts = [];
+    if (offerIds.length) orParts.push(`offer_id.in.(${offerIds.join(",")})`);
+    if (requestIds.length) orParts.push(`request_id.in.(${requestIds.join(",")})`);
+
+    const { data, error } = await sb()
+      .from("skill_swaps")
+      .select(`
+        *,
+        skill_offers(*, profiles!skill_offers_user_id_fkey(name, initials, college, avatar_url)),
+        skill_requests(*, profiles!skill_requests_user_id_fkey(name, initials, college, avatar_url))
+      `)
+      .or(orParts.join(","))
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data || [];
+  }
+
+  /* ------------------------------------------------------ task verification */
+  async function listTaskVerifications(taskId) {
+    const { data, error } = await sb()
+      .from("task_verifications")
+      .select("*, profiles!task_verifications_verifier_id_fkey(name, initials, avatar_url)")
+      .eq("task_id", taskId)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function createTaskVerification(taskId, verifierId, evidenceUrl) {
+    const { error } = await sb()
+      .from("task_verifications")
+      .insert({ task_id: taskId, verifier_id: verifierId, verified_by: verifierId, evidence_url: evidenceUrl || "" });
+    if (error) throw error;
+  }
+
+  async function updateTaskVerification(verificationId, status) {
+    const { error } = await sb()
+      .from("task_verifications")
+      .update({ status, verified_at: status === "verified" ? new Date().toISOString() : null })
+      .eq("id", verificationId);
+    if (error) throw error;
+  }
+
+  async function deleteTaskVerification(verificationId) {
+    const { error } = await sb()
+      .from("task_verifications")
+      .delete()
+      .eq("id", verificationId);
+    if (error) throw error;
+  }
+
+  async function getMyVerifiedTasks(userId) {
+    const { data, error } = await sb()
+      .from("task_verifications")
+      .select(`
+        *,
+        project_tasks(title, project_id, projects(title))
+      `)
+      .eq("verifier_id", userId)
+      .eq("status", "verified")
+      .order("verified_at", { ascending: false });
+    if (error) throw error;
+    return data || [];
+  }
+
+  /* ------------------------------------------------------ project demos */
+  async function listProjectDemos(userId) {
+    const { data, error } = await sb()
+      .from("project_demos")
+      .select(`
+        *,
+        project_demo_likes(user_id),
+        profiles!project_demos_user_id_fkey(name, initials, avatar_url, college),
+        projects(title)
+      `)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    return (data || []).map((d) => ({
+      ...d,
+      likes: d.project_demo_likes || [],
+      isLiked: (d.project_demo_likes || []).some((l) => l.user_id === userId)
+    }));
+  }
+
+  async function createProjectDemo(projectId, userId, imageUrl, caption) {
+    const { error } = await sb()
+      .from("project_demos")
+      .insert({ project_id: projectId, user_id: userId, image_url: imageUrl, caption });
+    if (error) throw error;
+  }
+
+  async function deleteProjectDemo(demoId) {
+    const { error } = await sb()
+      .from("project_demos")
+      .delete()
+      .eq("id", demoId);
+    if (error) throw error;
+  }
+
+  async function toggleDemoLike(demoId, userId) {
+    const { data: existing } = await sb()
+      .from("project_demo_likes")
+      .select("id")
+      .eq("demo_id", demoId)
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (existing) {
+      const { error: delErr } = await sb()
+        .from("project_demo_likes")
+        .delete()
+        .eq("id", existing.id);
+      if (delErr) throw delErr;
+      const { data: demo } = await sb()
+        .from("project_demos")
+        .select("likes_count")
+        .eq("id", demoId)
+        .single();
+      const { error: updErr } = await sb()
+        .from("project_demos")
+        .update({ likes_count: Math.max(0, (demo.likes_count || 0) - 1) })
+        .eq("id", demoId);
+      if (updErr) throw updErr;
+    } else {
+      const { error: insErr } = await sb()
+        .from("project_demo_likes")
+        .insert({ demo_id: demoId, user_id: userId });
+      if (insErr) throw insErr;
+      const { data: demo } = await sb()
+        .from("project_demos")
+        .select("likes_count")
+        .eq("id", demoId)
+        .single();
+      const { error: updErr } = await sb()
+        .from("project_demos")
+        .update({ likes_count: (demo.likes_count || 0) + 1 })
+        .eq("id", demoId);
+      if (updErr) throw updErr;
+    }
+  }
+
+  /* ------------------------------------------------------ incubator */
+  async function listIncubatorApplications() {
+    const { data, error } = await sb()
+      .from("incubator_applications")
+      .select(`
+        *,
+        projects(title, college),
+        profiles!incubator_applications_applicant_id_fkey(name, initials, avatar_url, college)
+      `)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function createIncubatorApplication(projectId, userId, message) {
+    const { error } = await sb()
+      .from("incubator_applications")
+      .insert({ project_id: projectId, applicant_id: userId, message, status: "pending" });
+    if (error) throw error;
+  }
+
+  async function updateIncubatorApplication(appId, status, reviewerId) {
+    const { error } = await sb()
+      .from("incubator_applications")
+      .update({ status, reviewed_at: new Date().toISOString(), reviewer_id: reviewerId })
+      .eq("id", appId);
+    if (error) throw error;
+  }
+
+  async function deleteIncubatorApplication(appId) {
+    const { error } = await sb()
+      .from("incubator_applications")
+      .delete()
+      .eq("id", appId);
+    if (error) throw error;
+  }
+
+  /* ------------------------------------------------------ kudos wall */
+  async function listKudos() {
+    const { data, error } = await sb()
+      .from("kudos")
+      .select("*, sender:profiles!kudos_sender_id_fkey(name, initials, avatar_url), receiver:profiles!kudos_receiver_id_fkey(name, initials)")
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function createKudos(senderId, receiverId, category, message, color, rotation) {
+    const { error } = await sb()
+      .from("kudos")
+      .insert({ sender_id: senderId, receiver_id: receiverId, category, message, color: color || "#FEF3C7", rotation: rotation || 0 });
+    if (error) throw error;
+  }
+
+  async function deleteKudos(kudosId) {
+    const { error } = await sb()
+      .from("kudos")
+      .delete()
+      .eq("id", kudosId);
+    if (error) throw error;
+  }
+
+  /* ------------------------------------------------------ badges */
+  async function listUserBadges(userId) {
+    const { data, error } = await sb()
+      .from("user_badges")
+      .select("*")
+      .eq("user_id", userId);
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function awardBadge(userId, badgeKey) {
+    const { error } = await sb()
+      .from("user_badges")
+      .insert({ user_id: userId, badge_key: badgeKey });
+    if (error && error.code !== "23505") throw error;
+  }
+
   /* ---------------------------------------------------------------- exports */
 
   window.API = {
@@ -977,6 +1293,41 @@
     createChallengeTeam,
     joinChallengeTeam,
     leaveChallengeTeam,
+    // skill swap
+    listSkillOffers,
+    createSkillOffer,
+    updateSkillOffer,
+    deleteSkillOffer,
+    listSkillRequests,
+    createSkillRequest,
+    updateSkillRequest,
+    deleteSkillRequest,
+    createSkillSwap,
+    updateSkillSwap,
+    listSkillSwaps,
+    // task verification
+    listTaskVerifications,
+    createTaskVerification,
+    updateTaskVerification,
+    deleteTaskVerification,
+    getMyVerifiedTasks,
+    // project demos
+    listProjectDemos,
+    createProjectDemo,
+    deleteProjectDemo,
+    toggleDemoLike,
+    // incubator
+    listIncubatorApplications,
+    createIncubatorApplication,
+    updateIncubatorApplication,
+    deleteIncubatorApplication,
+    // kudos
+    listKudos,
+    createKudos,
+    deleteKudos,
+    // badges
+    listUserBadges,
+    awardBadge,
     // helpers
     formatTime,
     formatDate,
