@@ -1108,5 +1108,110 @@ begin
 end $$;
 
 -- ============================================================================
+-- 18. TEAM AVAILABILITY SLOTS
+-- ============================================================================
+create table if not exists public.team_slots (
+  id          uuid primary key default gen_random_uuid(),
+  project_id  uuid not null references public.projects (id) on delete cascade,
+  user_id     uuid not null references public.profiles (id) on delete cascade,
+  day         int not null check (day between 0 and 6),
+  start_hour  int not null check (start_hour between 0 and 23),
+  end_hour    int not null check (end_hour between 1 and 24),
+  created_at  timestamptz not null default now()
+);
+create index if not exists team_slots_proj_idx on public.team_slots (project_id);
+
+-- ============================================================================
+-- 19. IDEA VOTES (COMMUNITY POLLS)
+-- ============================================================================
+create table if not exists public.idea_votes (
+  id          uuid primary key default gen_random_uuid(),
+  project_id  uuid not null references public.projects (id) on delete cascade,
+  user_id     uuid not null references public.profiles (id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  unique (project_id, user_id)
+);
+create index if not exists idea_votes_proj_idx on public.idea_votes (project_id);
+
+-- ============================================================================
+-- 20. FOCUS SESSIONS (SPRINT TIMER + PRESENCE)
+-- ============================================================================
+create table if not exists public.focus_sessions (
+  id          uuid primary key default gen_random_uuid(),
+  project_id  uuid not null references public.projects (id) on delete cascade,
+  user_id     uuid not null references public.profiles (id) on delete cascade,
+  status      text not null default 'idle' check (status in ('idle','focus','break')),
+  started_at  timestamptz,
+  updated_at  timestamptz not null default now(),
+  unique (project_id, user_id)
+);
+create index if not exists focus_sessions_proj_idx on public.focus_sessions (project_id);
+
+-- ============================================================================
+-- 21. RLS FOR NEW TABLES
+-- ============================================================================
+alter table public.team_slots enable row level security;
+alter table public.idea_votes enable row level security;
+alter table public.focus_sessions enable row level security;
+
+drop policy if exists team_slots_select on public.team_slots;
+create policy team_slots_select on public.team_slots for select to authenticated using (
+  public.is_project_collaborator(project_id, auth.uid())
+  or public.is_project_creator(project_id, auth.uid())
+);
+drop policy if exists team_slots_all_own on public.team_slots;
+create policy team_slots_all_own on public.team_slots for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists idea_votes_select on public.idea_votes;
+create policy idea_votes_select on public.idea_votes for select to authenticated using (true);
+drop policy if exists idea_votes_ins on public.idea_votes;
+create policy idea_votes_ins on public.idea_votes for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists idea_votes_del on public.idea_votes;
+create policy idea_votes_del on public.idea_votes for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists focus_sessions_select on public.focus_sessions;
+create policy focus_sessions_select on public.focus_sessions for select to authenticated using (
+  public.is_project_collaborator(project_id, auth.uid())
+  or public.is_project_creator(project_id, auth.uid())
+);
+drop policy if exists focus_sessions_all_own on public.focus_sessions;
+create policy focus_sessions_all_own on public.focus_sessions for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- ============================================================================
+-- 22. STORAGE BUCKET FOR DEMO IMAGES
+-- ============================================================================
+insert into storage.buckets (id, name, public)
+values ('project-images', 'project-images', true)
+on conflict (id) do nothing;
+
+drop policy if exists demo_img_read on storage.objects;
+create policy demo_img_read on storage.objects for select using (bucket_id = 'project-images');
+drop policy if exists demo_img_write on storage.objects;
+create policy demo_img_write on storage.objects for insert to authenticated with check (bucket_id = 'project-images');
+drop policy if exists demo_img_update on storage.objects;
+create policy demo_img_update on storage.objects for update to authenticated using (bucket_id = 'project-images');
+
+-- ============================================================================
+-- 23. GRANTS + REALTIME FOR NEW TABLES
+-- ============================================================================
+grant select, insert, update, delete on all tables in schema public to authenticated;
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['team_slots','idea_votes','focus_sessions']
+  loop
+    begin
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    exception when others then
+      null;
+    end;
+  end loop;
+end $$;
+
+-- ============================================================================
 -- DONE
 -- ============================================================================

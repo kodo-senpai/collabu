@@ -1226,6 +1226,69 @@
     if (error && error.code !== "23505") throw error;
   }
 
+  /* ------------------------------------------------------ demo image upload */
+  async function uploadDemoImage(userId, file) {
+    const ext = (String(file.name || "png").split(".").pop() || "png").toLowerCase();
+    const path = `${userId}/${Date.now()}.${ext}`;
+    const { error } = await sb()
+      .storage
+      .from("project-images")
+      .upload(path, file, { upsert: true, contentType: file.type || "image/png" });
+    if (error) throw error;
+    const { data } = sb().storage.from("project-images").getPublicUrl(path);
+    return data.publicUrl;
+  }
+
+  /* ------------------------------------------------------ idea votes */
+  async function listIdeaVotes() {
+    const { data, error } = await sb().from("idea_votes").select("project_id, user_id");
+    if (error) throw error;
+    return data || [];
+  }
+  async function toggleIdeaVote(projectId, userId) {
+    const { data: existing } = await sb()
+      .from("idea_votes").select("id").eq("project_id", projectId).eq("user_id", userId).maybeSingle();
+    if (existing) {
+      const { error } = await sb().from("idea_votes").delete().eq("id", existing.id);
+      if (error) throw error;
+      return false;
+    }
+    const { error } = await sb().from("idea_votes").insert({ project_id: projectId, user_id: userId });
+    if (error && error.code !== "23505") throw error;
+    return true;
+  }
+
+  /* ------------------------------------------------------ team slots */
+  async function listTeamSlots(projectId) {
+    const { data, error } = await sb().from("team_slots").select("*").eq("project_id", projectId);
+    if (error) throw error;
+    return data || [];
+  }
+  async function addTeamSlot(projectId, userId, day, startHour, endHour) {
+    const { error } = await sb().from("team_slots")
+      .insert({ project_id: projectId, user_id: userId, day, start_hour: startHour, end_hour: endHour });
+    if (error) throw error;
+  }
+  async function deleteTeamSlot(slotId) {
+    const { error } = await sb().from("team_slots").delete().eq("id", slotId);
+    if (error) throw error;
+  }
+
+  /* ------------------------------------------------------ focus sessions */
+  async function listFocusSessions(projectId) {
+    const { data, error } = await sb()
+      .from("focus_sessions")
+      .select("*, profiles!focus_sessions_user_id_fkey(name, initials)")
+      .eq("project_id", projectId);
+    if (error) throw error;
+    return data || [];
+  }
+  async function setFocusStatus(projectId, userId, status) {
+    const { error } = await sb().from("focus_sessions")
+      .upsert({ project_id: projectId, user_id: userId, status, started_at: status === "idle" ? null : new Date().toISOString(), updated_at: new Date().toISOString() }, { onConflict: "project_id,user_id" });
+    if (error) throw error;
+  }
+
   /* ---------------------------------------------------------------- exports */
 
   window.API = {
@@ -1328,6 +1391,18 @@
     // badges
     listUserBadges,
     awardBadge,
+    // demo image upload
+    uploadDemoImage,
+    // idea votes
+    listIdeaVotes,
+    toggleIdeaVote,
+    // team slots
+    listTeamSlots,
+    addTeamSlot,
+    deleteTeamSlot,
+    // focus sessions
+    listFocusSessions,
+    setFocusStatus,
     // helpers
     formatTime,
     formatDate,

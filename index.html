@@ -13,6 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
@@ -233,9 +234,74 @@
       transition: stroke-dashoffset 1s ease;
     }
 
+    /* --------------------------------------------------------------- dark mode */
+    html.dark body { background-color: #0b0f14 !important; color: #e5e7eb !important; }
+    html.dark .bg-white { background-color: #151b23 !important; }
+    html.dark .bg-canvas { background-color: #0f151c !important; }
+    html.dark .bg-limeu-soft, html.dark .bg-limeu-soft\/40 { background-color: #1c2a12 !important; }
+    html.dark .text-charcoal { color: #e5e7eb !important; }
+    html.dark .text-muted { color: #9aa4b2 !important; }
+    html.dark .border-gray-200, html.dark .border-gray-100,
+    html.dark .border-gray-200\/80, html.dark .border-gray-200\/90,
+    html.dark .border-gray-300 { border-color: #232c38 !important; }
+    html.dark header { background-color: rgba(11,15,20,0.9) !important; border-color: #232c38 !important; }
+    html.dark .hover\:bg-canvas:hover { background-color: #1a222c !important; }
+    html.dark .bg-gray-100 { background-color: #1a222c !important; }
+    html.dark input, html.dark textarea, html.dark select { background-color: #0f151c !important; color: #e5e7eb !important; border-color: #232c38 !important; }
+    html.dark .bg-charcoal { background-color: #e5e7eb !important; }
+    html.dark .bg-charcoal.text-white, html.dark .bg-charcoal:hover { color: #0b0f14 !important; }
+    html.dark .text-white { color: #0b0f14 !important; }
+    html.dark .bg-charcoal .text-white, html.dark .bg-charcoal.text-white { color: #0b0f14 !important; }
+    html.dark .corkboard { filter: brightness(0.7) saturate(0.8); }
+
+    /* --------------------------------------------------------------- command palette */
+    #cmdkBackdrop { transition: opacity 0.18s ease; }
+    #cmdkPanel { animation: cmdkIn 0.2s cubic-bezier(.2,.8,.3,1.2); }
+    @keyframes cmdkIn { from { opacity: 0; transform: translateY(-12px) scale(0.98); } to { opacity: 1; transform: none; } }
+    .cmdk-item { transition: background-color 0.12s ease, transform 0.12s ease; }
+    .cmdk-item.active { background-color: #ECF9D6; transform: translateX(3px); }
+    html.dark .cmdk-item.active { background-color: #1c2a12; }
+
+    /* --------------------------------------------------------------- robot mode switch */
+    .desert-switch { display: inline-block; position: relative; width: 66px; height: 34px; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .desert-switch .switch-checkbox { position: absolute; opacity: 0; width: 0; height: 0; }
+    .desert-switch .switch-viewport { width: 100%; height: 100%; border-radius: 20px; border: 2px solid #282828; position: relative; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,0.2), inset 0 1px 2px rgba(255,255,255,0.3); transition: border-color 0.6s ease; }
+    .desert-switch .sky-bg { position: absolute; inset: 0; background: linear-gradient(180deg,#5ec3e8 0%,#ffc57a 70%,#ff9858 100%); transition: transform 0.7s cubic-bezier(0.4,0,0.2,1); z-index: 1; }
+    .desert-switch .sky-bg::after { content:""; position:absolute; inset:0; background: linear-gradient(180deg,#090e1f 0%,#151d3b 50%,#2b254a 100%); opacity:0; transition: opacity 0.7s ease; }
+    .desert-switch .star-field { position:absolute; inset:0; opacity:0; transition: opacity 0.7s ease; z-index:2; }
+    .desert-switch .star { position:absolute; color:#fff; font-size:5px; animation: twinkle 2s infinite ease-in-out; }
+    .desert-switch .s1{top:5px;left:12px;font-size:6px;animation-delay:.2s}.desert-switch .s2{top:12px;left:26px;animation-delay:.7s}.desert-switch .s3{top:6px;left:40px;font-size:5px;animation-delay:1.2s}.desert-switch .s4{top:11px;left:50px;animation-delay:.4s}
+    .desert-switch .celestial-orbit { position:absolute; width:60px; height:60px; left:8px; top:5px; border-radius:50%; z-index:3; transform: rotate(0deg); transform-origin:center center; transition: transform 0.75s cubic-bezier(0.65,-0.15,0.25,1.25); pointer-events:none; }
+    .desert-switch .celestial { position:absolute; width:16px; height:16px; }
+    .desert-switch .sun { top:0; left:16px; filter: drop-shadow(0 0 3px rgba(255,167,38,0.8)); animation: sunSpin 14s linear infinite; }
+    .desert-switch .moon { bottom:0; right:16px; transform: rotate(-180deg); filter: drop-shadow(0 0 3px rgba(224,230,237,0.6)); }
+    .desert-switch .dunes-layer { position:absolute; bottom:-1px; left:0; width:100%; height:20px; z-index:5; pointer-events:none; }
+    .desert-switch .dune { position:absolute; bottom:0; width:100%; height:100%; transition: fill 0.7s ease; }
+    .desert-switch .back-dune{fill:#e59344}.desert-switch .front-dune{fill:#f5b061}
+    .desert-switch .cactus { position:absolute; bottom:8px; left:8px; width:7px; z-index:6; transition: filter 0.7s ease; }
+    .desert-switch .robot-unit { position:absolute; bottom:2px; right:10px; width:22px; height:26px; z-index:7; pointer-events:none; animation: idleRobot 3s ease-in-out infinite; }
+    .desert-switch .robot-svg{width:100%;height:100%;overflow:visible}
+    .desert-switch .pulley-cable { position:absolute; top:-12px; right:6px; width:1px; height:20px; background: repeating-linear-gradient(180deg,#282828 0px,#282828 1px,#fff 1px,#fff 2px); transform-origin:bottom center; transition: transform 0.75s cubic-bezier(0.65,-0.15,0.25,1.25); }
+    .desert-switch .antenna-light{fill:#ffeb3b;transition:fill .4s}
+    .desert-switch .robot-eye{fill:#00e5ff;transition:fill .4s}
+    .desert-switch .status-indicator{fill:#00e676;transition:fill .4s}
+    .desert-switch .pull-arm{transform-origin:41px 37px;transition:transform .75s cubic-bezier(0.65,-0.15,0.25,1.25)}
+    .desert-switch .switch-checkbox:checked + .switch-viewport .celestial-orbit{transform:rotate(180deg)}
+    .desert-switch .switch-checkbox:checked + .switch-viewport .pull-arm{transform:rotate(28deg) translateY(2px)}
+    .desert-switch .switch-checkbox:checked + .switch-viewport .pulley-cable{transform:scaleY(1.15) translateY(2px)}
+    .desert-switch .switch-checkbox:checked + .switch-viewport .sky-bg::after,
+    .desert-switch .switch-checkbox:checked + .switch-viewport .star-field{opacity:1}
+    .desert-switch .switch-checkbox:checked + .switch-viewport .back-dune{fill:#1f2744}
+    .desert-switch .switch-checkbox:checked + .switch-viewport .front-dune{fill:#2c3559}
+    .desert-switch .switch-checkbox:checked + .switch-viewport .cactus{filter:brightness(0.6) saturate(0.7)}
+    .desert-switch .switch-checkbox:checked + .switch-viewport .antenna-light{fill:#00e5ff}
+    .desert-switch .switch-checkbox:checked + .switch-viewport .robot-eye{fill:#76ff03}
+    .desert-switch .switch-checkbox:checked + .switch-viewport .status-indicator{fill:#00b0ff}
+    .desert-switch .switch-checkbox:checked + .switch-viewport{border-color:#3f4d6b}
+
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-limeu selection:text-charcoal">
+<body  class="min-h-screen flex flex-col antialiased selection:bg-limeu selection:text-charcoal">
   <script>document.body.classList.add('auth-locked');</script>
 
   <!-- Top Navigation -->
@@ -308,6 +374,23 @@
           <span>Post an Idea</span>
           <span class="text-limeu"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg></span>
         </button>
+
+        <!-- Robot dark/light mode switch -->
+        <label class="desert-switch" title="Toggle dark mode" aria-label="Toggle dark mode">
+          <input type="checkbox" id="darkToggle" class="switch-checkbox" onchange="toggleDarkMode(this.checked)" />
+          <div class="switch-viewport">
+            <div class="sky-bg">
+              <div class="star-field"><span class="star s1">✦</span><span class="star s2">★</span><span class="star s3">✦</span><span class="star s4">★</span></div>
+            </div>
+            <div class="celestial-orbit">
+              <div class="celestial sun"><svg viewBox="0 0 40 40" class="sun-svg"><circle cx="20" cy="20" r="13" fill="#FFA726" stroke="#2B1810" stroke-width="2.5"/><circle cx="20" cy="20" r="9" fill="#FFD54F"/><g stroke="#2B1810" stroke-width="2.5" stroke-linecap="round"><line x1="20" y1="2" x2="20" y2="5"/><line x1="20" y1="35" x2="20" y2="38"/><line x1="2" y1="20" x2="5" y2="20"/><line x1="35" y1="20" x2="38" y2="20"/></g></svg></div>
+              <div class="celestial moon"><svg viewBox="0 0 40 40" class="moon-svg"><path d="M24 8 C16 8,9 14,9 22 C9 29,14 34,21 34 C25 34,28 32,30 30 C22 29,18 21,21 13 C22 10,23 9,24 8 Z" fill="#E0E6ED" stroke="#1A2238" stroke-width="2.5" stroke-linejoin="round"/><circle cx="16" cy="20" r="2" fill="#BCC5D3"/><circle cx="19" cy="26" r="1.5" fill="#BCC5D3"/></svg></div>
+            </div>
+            <div class="dunes-layer"><svg class="dune back-dune" viewBox="0 0 240 50" preserveAspectRatio="none"><path d="M0,28 Q70,5 150,22 T240,12 L240,50 L0,50 Z"/></svg><svg class="dune front-dune" viewBox="0 0 240 50" preserveAspectRatio="none"><path d="M0,22 Q90,32 170,14 T240,25 L240,50 L0,50 Z"/></svg></div>
+            <div class="cactus"><svg viewBox="0 0 24 36" class="cactus-svg"><path d="M10 34 V10 A3 3 0 0 1 16 10 V34" stroke="#2B1810" stroke-width="2" fill="#4E7A4A"/><path d="M10 22 H5 A2 2 0 0 1 3 20 V15 A2 2 0 0 1 7 15 V19 H10" stroke="#2B1810" stroke-width="2" fill="#4E7A4A"/><path d="M16 18 H20 A2 2 0 0 1 22 20 V23 A2 2 0 0 1 18 23 V21 H16" stroke="#2B1810" stroke-width="2" fill="#4E7A4A"/></svg></div>
+            <div class="robot-unit"><div class="pulley-cable"></div><svg viewBox="0 0 55 65" class="robot-svg"><line x1="28" y1="12" x2="28" y2="4" stroke="#263238" stroke-width="2.5" stroke-linecap="round"/><circle cx="28" cy="3" r="3" class="antenna-light" stroke="#263238" stroke-width="1.5"/><rect x="16" y="12" width="24" height="18" rx="5" fill="#CFD8DC" stroke="#263238" stroke-width="2.5"/><rect x="20" y="17" width="16" height="8" rx="3" fill="#212121"/><circle cx="24" cy="21" r="1.6" class="robot-eye"/><circle cx="32" cy="21" r="1.6" class="robot-eye"/><rect x="25" y="30" width="6" height="3" fill="#90A4AE" stroke="#263238" stroke-width="1.5"/><rect x="15" y="33" width="26" height="22" rx="4" fill="#ECEFF1" stroke="#263238" stroke-width="2.5"/><line x1="19" y1="42" x2="25" y2="42" stroke="#B0BEC5" stroke-width="2" stroke-linecap="round"/><line x1="19" y1="46" x2="23" y2="46" stroke="#B0BEC5" stroke-width="2" stroke-linecap="round"/><circle cx="34" cy="44" r="3" class="status-indicator" stroke="#263238" stroke-width="1.5"/><rect x="12" y="55" width="32" height="9" rx="4.5" fill="#455A64" stroke="#263238" stroke-width="2.5"/><circle cx="18" cy="59.5" r="2.2" fill="#ECEFF1"/><circle cx="28" cy="59.5" r="2.2" fill="#ECEFF1"/><circle cx="38" cy="59.5" r="2.2" fill="#ECEFF1"/><g class="pull-arm"><path d="M41 37 Q49 26 44 14" stroke="#263238" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="44" cy="13" r="3.5" fill="#90A4AE" stroke="#263238" stroke-width="2"/></g></svg></div>
+          </div>
+        </label>
 
         <!-- Sign Out -->
         <button type="button" onclick="signOutApp()" title="Sign out" aria-label="Sign out" class="p-2 rounded-full bg-white border border-gray-200 hover:border-red-300 text-muted hover:text-red-600 transition-colors">
@@ -795,7 +878,10 @@
       <div id="trustScoreCard" class="mb-6"></div>
 
       <div class="mb-8">
-        <h2 class="font-bold text-lg text-charcoal mb-3">Achievements</h2>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-lg text-charcoal">Achievements</h2>
+          <button type="button" onclick="exportMyActivity()" class="text-xs font-bold text-limeu-dark inline-flex items-center gap-1"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4.5 20.5h15"/></svg> Export My Activity</button>
+        </div>
         <div id="badgesRow" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-3"></div>
       </div>
 
@@ -1103,6 +1189,18 @@
   <!-- Generic Modal Backdrop -->
   <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div id="modalContent" class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-200 p-6 sm:p-8 relative animate-in"></div>
+  </div>
+
+  <!-- Command Palette (Cmd/Ctrl+K) -->
+  <div id="cmdkBackdrop" class="hidden fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm items-start justify-center p-4 pt-[12vh]" onclick="if(event.target===this)closeCmdk()">
+    <div id="cmdkPanel" class="bg-white rounded-2xl w-full max-w-lg shadow-2xl border border-gray-200 overflow-hidden">
+      <div class="flex items-center gap-3 px-4 py-3 border-b border-gray-100">
+        <svg class="w-4 h-4 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="cmdkInput" type="text" placeholder="Search pages, projects, people..." class="flex-1 bg-transparent outline-none text-sm text-charcoal" oninput="renderCmdk(this.value)" onkeydown="cmdkKey(event)" />
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-canvas border border-gray-200 text-muted">ESC</span>
+      </div>
+      <div id="cmdkResults" class="max-h-80 overflow-y-auto py-1.5"></div>
+    </div>
   </div>
 
   <!-- Toast Notification -->

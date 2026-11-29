@@ -881,6 +881,10 @@ function renderWorkspaces() {
               <button type="button" onclick="cycleTaskStatus('${active.id}', '${t.id}')" class="px-3 py-1 rounded-full text-[11px] font-bold ${t.status === "Done" ? "bg-emerald-100 text-emerald-800" : t.status === "In Progress" ? "bg-limeu-soft text-limeu-dark" : "bg-gray-200 text-charcoal"}">${escapeHtml(t.status)}</button>
             </div>
           </div>`).join("") : '<div class="text-xs text-muted py-6 text-center">No tasks yet. Add your first milestone above.</div>'}
+      </div>
+      <div class="mt-5 bg-white rounded-2xl border border-gray-200 p-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-3">Project Timeline</h3>
+        ${renderGantt(active)}
       </div>`;
   } else if (state.activeWorkspaceTab === "resources") {
     const res = active.resources || [];
@@ -912,6 +916,8 @@ function renderWorkspaces() {
     body.innerHTML = `
       <div class="space-y-6">
         ${renderTeamHealth(active)}
+        <div id="focusPresence"></div>
+        <div id="availabilityBox"></div>
         <div>
           <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-2.5">Active Team Members (${active.members.length}/${active.teamSize})</h3>
           <div class="flex flex-wrap gap-2">
@@ -1006,12 +1012,32 @@ async function sendWorkspaceMessage(e, projId) {
       };
     }
     renderWorkspaces();
+    parseMentions(projId, text);
   } catch (err) {
     project.messages = project.messages.filter((m) => m.id !== tempId);
     if (input) input.value = text;
     renderWorkspaces();
     toastError(err);
   }
+}
+
+async function parseMentions(projId, text) {
+  try {
+    const project = state.projects.find((x) => x.id === projId);
+    if (!project) return;
+    const handles = (text.match(/@([A-Za-z0-9_]+)/g) || []);
+    const names = handles.map((h) => h.slice(1).toLowerCase());
+    if (!names.length) return;
+    const mentioned = (project.memberIds || []).filter((id) => {
+      const s = state.students.find((x) => x.id === id);
+      const nm = (s?.name || "").toLowerCase().replace(/\s+/g, "");
+      return names.some((n) => nm.includes(n) || n.includes(nm));
+    });
+    for (const uid of mentioned) {
+      if (uid === state.user.id) continue;
+      await API.notifyUser(uid, state.user.name + " mentioned you in " + project.title);
+    }
+  } catch (_) {}
 }
 
 async function addWorkspaceTask(e, projId) {
@@ -1516,9 +1542,10 @@ function renderChallenges() {
               <span class="font-bold text-charcoal">${escapeHtml(String(ev.type || "").replace(/_/g, " "))}</span> — ${escapeHtml(ev.message)} <span class="text-muted">${escapeHtml(API.formatTime(ev.created_at))}</span>
             </div>`).join("") : '<div class="text-xs text-muted">No activity yet.</div>'}
         </div>
-      </div>
-    </div>`;
-}
+        </div>
+      </div>`;
+    setTimeout(() => { renderFocusPresence(active); renderAvailability(active); }, 40);
+  }
 
 async function connectGitHub() {
   try {
@@ -2193,6 +2220,10 @@ function openProjectModal(projId) {
     <div class="grid sm:grid-cols-2 gap-3 mb-5 text-xs">
       <div class="p-3 rounded-xl bg-canvas border border-gray-200"><span class="font-bold block text-charcoal mb-1">Skills Needed</span>${p.skills.map((s) => escapeHtml(s)).join(", ")}</div>
       <div class="p-3 rounded-xl bg-canvas border border-gray-200"><span class="font-bold block text-charcoal mb-1">Open Roles (${p.members.length}/${p.teamSize} filled)</span>${p.neededRoles.map((r) => escapeHtml(r)).join(", ")}</div>
+    </div>
+    <div class="flex flex-wrap gap-2 mb-5">
+      <button type="button" onclick="voteIdea('${p.id}')" class="flex-1 py-2.5 rounded-xl bg-limeu-soft text-charcoal text-xs font-bold inline-flex items-center justify-center gap-1.5">${icon("arrowUpRight", "w-4 h-4")} Upvote Idea</button>
+      <button type="button" onclick="shareProject('${p.id}')" class="flex-1 py-2.5 rounded-xl bg-canvas border border-gray-200 text-charcoal text-xs font-bold inline-flex items-center justify-center gap-1.5">${icon("link", "w-4 h-4")} Share + QR</button>
     </div>
     <div class="mb-5">
       <div class="flex items-center justify-between mb-2">
@@ -2951,8 +2982,13 @@ async function openDemoUploadModal() {
     <form onsubmit="submitDemoUpload(event)" class="space-y-4 text-sm">
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">Project</label><select id="demoProjectId" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200">${mine.map((p) => `<option value="${p.id}">${escapeHtml(p.title)}</option>`).join("")}</select></div>
       <div><label class="block text-xs font-bold uppercase text-muted mb-1">Caption</label><textarea id="demoCaption" rows="2" placeholder="What are you building?" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea></div>
-      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Image URL</label><input id="demoImageUrl" type="url" placeholder="https://..." required class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200" /></div>
-      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Post Demo ${icon("arrowRight","w-3.5 h-3.5")}</button></div>
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Caption</label><textarea id="demoCaption" rows="2" placeholder="What are you building?" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"></textarea></div>
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Image</label>
+        <input id="demoImageFile" type="file" accept="image/*" onchange="document.getElementById('demoImageUrl').value=''" class="w-full text-xs mb-2" />
+        <div class="text-[10px] text-muted mb-1">or paste a URL</div>
+        <input id="demoImageUrl" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" id="demoSubmitBtn" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold hover:bg-neutral-800">Post Demo ${icon("arrowRight","w-3.5 h-3.5")}</button></div>
     </form>`);
 }
 
@@ -2960,10 +2996,21 @@ async function submitDemoUpload(e) {
   e.preventDefault();
   const projectId = (document.getElementById("demoProjectId") || {}).value;
   const caption = (document.getElementById("demoCaption") || {}).value.trim();
-  const imageUrl = (document.getElementById("demoImageUrl") || {}).value.trim();
-  if (!projectId || !imageUrl) return;
-  try { await API.createProjectDemo(projectId, state.user.id, imageUrl, caption); closeModal(); await renderDemoFeed(); showToast("Demo posted!"); }
-  catch (err) { toastError(err); }
+  const file = (document.getElementById("demoImageFile") || {}).files;
+  let imageUrl = (document.getElementById("demoImageUrl") || {}).value.trim();
+  if (!projectId) return;
+  const btn = document.getElementById("demoSubmitBtn");
+  try {
+    if (file && file[0]) {
+      if (btn) { btn.disabled = true; btn.textContent = "Uploading..."; }
+      imageUrl = await API.uploadDemoImage(state.user.id, file[0]);
+    }
+    if (!imageUrl) { showToast("Choose an image or paste a URL."); if (btn) { btn.disabled = false; btn.textContent = "Post Demo"; } return; }
+    await API.createProjectDemo(projectId, state.user.id, imageUrl, caption);
+    closeModal();
+    await renderDemoFeed();
+    showToast("Demo posted!");
+  } catch (err) { toastError(err); if (btn) { btn.disabled = false; btn.innerHTML = 'Post Demo ' + icon("arrowRight","w-3.5 h-3.5"); } }
 }
 
 async function deleteDemo(id) {
@@ -3441,6 +3488,242 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
   ctx.fillText(line, x, curY);
 }
 
+/* --------------------------------------------------------------- dark mode */
+
+function applyDark(on) {
+  document.documentElement.classList.toggle("dark", on);
+  const dt = document.getElementById("darkToggle");
+  if (dt) dt.checked = on;
+  try { localStorage.setItem("collabu-dark", on ? "1" : "0"); } catch (_) {}
+}
+function toggleDarkMode(on) { applyDark(on); }
+function initDarkMode() {
+  let pref = null;
+  try { pref = localStorage.getItem("collabu-dark"); } catch (_) {}
+  if (pref === null) pref = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "1" : "0";
+  applyDark(pref === "1");
+}
+
+/* --------------------------------------------------------------- command palette */
+
+let cmdkActive = 0;
+function openCmdk() {
+  const bd = document.getElementById("cmdkBackdrop");
+  if (!bd) return;
+  bd.classList.remove("hidden");
+  bd.classList.add("flex");
+  const inp = document.getElementById("cmdkInput");
+  if (inp) { inp.value = ""; renderCmdk(""); setTimeout(() => inp.focus(), 30); }
+}
+function closeCmdk() {
+  const bd = document.getElementById("cmdkBackdrop");
+  if (!bd) return;
+  bd.classList.add("hidden");
+  bd.classList.remove("flex");
+}
+function cmdkItems(q) {
+  q = (q || "").toLowerCase().trim();
+  const pages = [
+    ["home", "Home"], ["explore", "Explore Ideas"], ["teammates", "Find Teammates"],
+    ["connections", "Connections"], ["workspaces", "Workspaces"], ["hackathons", "Hackathons"],
+    ["challenges", "Streak Challenge"], ["dashboard", "Dashboard"], ["skill-swap", "Skill Swap"],
+    ["demo-feed", "Demo Feed"], ["incubator", "Incubator"], ["cofounder", "Co-Founder Match"], ["kudos", "Kudos Wall"]
+  ].map(([v, l]) => ({ type: "page", id: v, label: l, icon: "arrowRight" }));
+  const projects = (state.projects || []).map((p) => ({ type: "project", id: p.id, label: p.title, icon: "bulb" }));
+  const people = (state.students || []).map((s) => ({ type: "student", id: s.id, label: s.name, icon: "user" }));
+  const all = pages.concat(projects, people);
+  if (!q) return pages.slice(0, 8);
+  return all.filter((x) => x.label.toLowerCase().includes(q)).slice(0, 12);
+}
+function renderCmdk(q) {
+  const el = document.getElementById("cmdkResults");
+  if (!el) return;
+  const items = cmdkItems(q);
+  cmdkActive = 0;
+  el.innerHTML = items.length
+    ? items.map((it, i) => `
+      <button type="button" class="cmdk-item ${i === 0 ? "active" : ""} w-full text-left px-4 py-2.5 flex items-center gap-3 hover:bg-canvas" onclick="cmdkExec('${it.type}','${it.id}')">
+        <span class="text-limeu-dark">${icon(it.icon, "w-4 h-4")}</span>
+        <span class="text-sm text-charcoal flex-1 truncate">${escapeHtml(it.label)}</span>
+        <span class="text-[10px] text-muted uppercase">${it.type}</span>
+      </button>`).join("")
+    : '<div class="text-xs text-muted py-6 text-center">No results.</div>';
+}
+function cmdkKey(e) {
+  const items = document.querySelectorAll("#cmdkResults .cmdk-item");
+  if (!items.length) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    cmdkActive = (cmdkActive + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items.forEach((it, i) => it.classList.toggle("active", i === cmdkActive));
+    items[cmdkActive].scrollIntoView({ block: "nearest" });
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    items[cmdkActive].click();
+  }
+}
+function cmdkExec(type, id) {
+  closeCmdk();
+  if (type === "page") navigateTo(id);
+  else if (type === "project") openProjectModal(id);
+  else if (type === "student") openStudentModal(id);
+}
+
+/* --------------------------------------------------------------- idea polls */
+
+async function voteIdea(projId) {
+  if (!state.user) return;
+  try {
+    const voted = await API.toggleIdeaVote(projId, state.user.id);
+    showToast(voted ? "Upvoted! Your vote counts." : "Vote removed.");
+    if (state.currentView === "explore") renderMarketplace();
+    else if (state.currentView === "home") renderHome();
+  } catch (err) { toastError(err); }
+}
+
+/* --------------------------------------------------------------- availability + focus */
+
+async function renderAvailability(active) {
+  const el = document.getElementById("availabilityBox");
+  if (!el) return;
+  try {
+    const slots = await API.listTeamSlots(active.id);
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    let grid = "";
+    for (let d = 0; d < 7; d++) {
+      const inDay = slots.filter((s) => s.day === d);
+      const hours = Array.from({ length: 24 }, (_, h) => inDay.some((s) => h >= s.start_hour && h < s.end_hour));
+      grid += `<div class="flex items-center gap-1"><span class="w-8 text-[10px] text-muted">${days[d]}</span><div class="flex gap-0.5 flex-1">`;
+      grid += hours.map((on) => `<div class="flex-1 h-4 rounded-sm ${on ? "bg-limeu" : "bg-gray-100"}" title="${days[d]}"></div>`).join("");
+      grid += `</div></div>`;
+    }
+    el.innerHTML = `
+      <div class="bg-white rounded-2xl border border-gray-200 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-muted">Team Availability</h3>
+          <button type="button" onclick="openSlotModal('${active.id}')" class="text-[11px] font-bold text-limeu-dark">+ Add my free time</button>
+        </div>
+        <div class="space-y-1">${grid}</div>
+      </div>`;
+  } catch (err) { }
+}
+
+async function openSlotModal(projId) {
+  if (!state.user) return;
+  openModal(`
+    <div class="flex items-start justify-between mb-4"><h2 class="text-lg font-black text-charcoal">Add Free Time</h2><button type="button" onclick="closeModal()" class="p-1.5 rounded-full hover:bg-canvas text-muted">${icon("close", "w-4 h-4")}</button></div>
+    <form onsubmit="submitSlot(event,'${projId}')" class="space-y-4 text-sm">
+      <div><label class="block text-xs font-bold uppercase text-muted mb-1">Day</label><select id="slotDay" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200">${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((d,i)=>`<option value="${i}">${d}</option>`).join("")}</select></div>
+      <div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-bold uppercase text-muted mb-1">From (hour)</label><input id="slotStart" type="number" min="0" max="23" value="9" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"/></div><div><label class="block text-xs font-bold uppercase text-muted mb-1">To (hour)</label><input id="slotEnd" type="number" min="1" max="24" value="17" class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200"/></div></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-5 py-2.5 rounded-full border border-gray-300 text-xs font-semibold">Cancel</button><button type="submit" class="px-6 py-2.5 rounded-full bg-charcoal text-white text-xs font-semibold">Save</button></div>
+    </form>`);
+}
+async function submitSlot(e, projId) {
+  e.preventDefault();
+  const day = Number((document.getElementById("slotDay")||{}).value);
+  const start = Number((document.getElementById("slotStart")||{}).value);
+  const end = Number((document.getElementById("slotEnd")||{}).value);
+  try { await API.addTeamSlot(projId, state.user.id, day, start, end); closeModal(); renderAvailability({ id: projId }); showToast("Free time added"); }
+  catch (err) { toastError(err); }
+}
+
+async function renderFocusPresence(active) {
+  const el = document.getElementById("focusPresence");
+  if (!el) return;
+  try {
+    const sessions = await API.listFocusSessions(active.id);
+    const focusers = sessions.filter((s) => s.status === "focus");
+    el.innerHTML = `
+      <div class="bg-white rounded-2xl border border-gray-200 p-4">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-muted mb-3">Focus Room</h3>
+        <div class="flex items-center gap-2 mb-3">
+          <button type="button" onclick="setFocus('focus','${active.id}')" class="flex-1 py-2 rounded-xl bg-charcoal text-white text-xs font-bold">Start Focus</button>
+          <button type="button" onclick="setFocus('break','${active.id}')" class="px-3 py-2 rounded-xl bg-canvas border border-gray-200 text-xs font-bold">Break</button>
+          <button type="button" onclick="setFocus('idle','${active.id}')" class="px-3 py-2 rounded-xl bg-canvas border border-gray-200 text-xs font-bold">Stop</button>
+        </div>
+        <div class="text-[11px] text-muted">${focusers.length ? "In focus: " + focusers.map((f) => escapeHtml(f.profiles?.name || "Member")).join(", ") : "No one focusing right now."}</div>
+      </div>`;
+  } catch (err) { }
+}
+async function setFocus(status, projId) {
+  if (!state.user) return;
+  try { await API.setFocusStatus(projId, state.user.id, status); renderFocusPresence({ id: projId }); showToast(status === "focus" ? "Focus session started" : status === "break" ? "On break" : "Stopped"); }
+  catch (err) { toastError(err); }
+}
+
+/* --------------------------------------------------------------- gantt timeline */
+
+function renderGantt(project) {
+  const tasks = (project.tasks || []).filter((t) => t.due_date);
+  if (!tasks.length) return '<div class="text-xs text-muted py-4 text-center">No dated tasks to chart.</div>';
+  const sorted = tasks.slice().sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
+  const dates = sorted.map((t) => new Date(t.due_date).getTime());
+  const min = Math.min.apply(null, dates), max = Math.max.apply(null, dates);
+  const span = Math.max(1, max - min);
+  return `<div class="space-y-2">${sorted.map((t) => {
+    const pct = Math.round(((new Date(t.due_date).getTime() - min) / span) * 100);
+    const color = t.status === "Done" ? "bg-emerald-500" : t.status === "In Progress" ? "bg-limeu" : "bg-gray-300";
+    return `<div class="flex items-center gap-2"><span class="w-32 text-[11px] text-charcoal truncate">${escapeHtml(t.title)}</span><div class="flex-1 h-3 rounded-full bg-gray-100 relative"><div class="absolute top-0 h-3 w-3 rounded-full ${color}" style="left:${pct}%"></div></div><span class="w-16 text-[10px] text-muted text-right">${new Date(t.due_date).toLocaleDateString()}</span></div>`;
+  }).join("")}</div>`;
+}
+
+/* --------------------------------------------------------------- export activity */
+
+function exportMyActivity() {
+  if (!state.user) return;
+  const data = {
+    exported_at: new Date().toISOString(),
+    user: { name: state.user.name, college: state.user.college, skills: state.user.skills },
+    projects: state.projects.filter((p) => p.creatorId === state.user.id || (p.memberIds || []).includes(state.user.id)).map((p) => ({ title: p.title, role: p.creatorId === state.user.id ? "creator" : "member", status: p.completed ? "completed" : "active" })),
+    saved: state.savedIds.length,
+    connections: (state.connections || []).length
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "collabu-my-activity.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("Activity exported");
+}
+
+/* --------------------------------------------------------------- public project deep link */
+
+async function openPublicProject() {
+  const m = (window.location.hash || "").match(/^#project\/(.+)$/);
+  if (!m) return;
+  const id = decodeURIComponent(m[1]);
+  try {
+    const raw = await API.getProjectById ? await API.getProjectById(id) : null;
+    let p = state.projects.find((x) => x.id === id) || raw;
+    if (!p) return;
+    openModal(`
+      <div class="flex items-start justify-between mb-4">
+        <div><h2 class="text-xl font-black text-charcoal">${escapeHtml(p.title)}</h2><p class="text-xs text-muted">${escapeHtml(p.college || "")}</p></div>
+        <button type="button" onclick="closeModal()" class="p-1.5 rounded-full hover:bg-canvas text-muted">${icon("close","w-4 h-4")}</button>
+      </div>
+      <p class="text-sm text-charcoal mb-3">${escapeHtml(p.tagline || "")}</p>
+      <p class="text-xs text-muted mb-4">${escapeHtml(p.description || "")}</p>
+      <div class="flex flex-wrap gap-1.5 mb-4">${(p.skills || []).map((s) => `<span class="px-2.5 py-1 rounded-full bg-canvas border border-gray-200 text-xs font-semibold">${escapeHtml(s)}</span>`).join("")}</div>
+      <div class="text-center text-xs text-muted">Share this project with the QR below</div>
+      <div class="flex justify-center mt-2"><img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(window.location.href)}" alt="QR" class="rounded-lg border border-gray-200" /></div>`);
+  } catch (err) { }
+}
+
+function shareProject(projId) {
+  const url = `${window.location.origin}/#project/${projId}`;
+  openModal(`
+    <div class="flex items-start justify-between mb-4">
+      <h2 class="text-lg font-black text-charcoal">Share Project</h2>
+      <button type="button" onclick="closeModal()" class="p-1.5 rounded-full hover:bg-canvas text-muted">${icon("close","w-4 h-4")}</button>
+    </div>
+    <div class="flex flex-col items-center gap-4">
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}" alt="QR" class="rounded-xl border border-gray-200" />
+      <input value="${escapeHtml(url)}" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-gray-200 text-xs text-center" onclick="this.select()" />
+      <button type="button" onclick="navigator.clipboard.writeText('${url}').then(()=>showToast('Link copied'))" class="w-full py-2.5 rounded-xl bg-charcoal text-white text-xs font-semibold">Copy Link</button>
+    </div>`);
+}
+
 /* --------------------------------------------------------------- lifecycle */
 
 async function storeGithubSessionIfAny() {
@@ -3492,6 +3775,7 @@ async function start() {
       navigateTo("teammates");
       setTimeout(() => openStudentModal(id), 300);
     }
+    openPublicProject();
   } catch (err) {
     console.error("[CollabU] startup failed", err);
     showToast("Could not load your data. Verify js/config.js and your Supabase schema.");
@@ -3538,6 +3822,7 @@ async function signOutApp() {
 
 function boot() {
   ensureLoader();
+  initDarkMode();
 
   const backdrop = document.getElementById("modalBackdrop");
   if (backdrop) {
@@ -3545,6 +3830,16 @@ function boot() {
       if (e.target.id === "modalBackdrop") closeModal();
     });
   }
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
+      e.preventDefault();
+      const bd = document.getElementById("cmdkBackdrop");
+      if (bd && bd.classList.contains("hidden")) openCmdk(); else closeCmdk();
+    } else if (e.key === "Escape") {
+      closeCmdk();
+    }
+  });
 
   window.addEventListener("popstate", () => {
     if (!Auth.isAuthenticated()) return;
@@ -3633,6 +3928,18 @@ window.saveUserProfile = saveUserProfile;
 window.handleAvatarChange = handleAvatarChange;
 window.showToast = showToast;
 window.signOutApp = signOutApp;
+window.toggleDarkMode = toggleDarkMode;
+window.openCmdk = openCmdk;
+window.closeCmdk = closeCmdk;
+window.renderCmdk = renderCmdk;
+window.cmdkKey = cmdkKey;
+window.cmdkExec = cmdkExec;
+window.voteIdea = voteIdea;
+window.shareProject = shareProject;
+window.exportMyActivity = exportMyActivity;
+window.openSlotModal = openSlotModal;
+window.submitSlot = submitSlot;
+window.setFocus = setFocus;
 window.openSkillSwapModal = openSkillSwapModal;
 window.submitSkillOffer = submitSkillOffer;
 window.deleteSkillOffer = deleteSkillOffer;
